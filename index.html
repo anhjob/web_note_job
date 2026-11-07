@@ -3,15 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="app-build" content="2026-11-07.pdf1">
   <title>Sổ ghi chú HTML</title>
   <link rel="stylesheet" href="style.css">
   <!-- Áp theme đã lưu ngay từ đầu để tránh nháy màu khi tải trang -->
   <script>
     try {
       var t = localStorage.getItem('ghichu-html.theme');
-      if (/^(sang|dem|than|rung|tim|ruou|bien|hophach|anhdao|vutru|vutruxanh)$/.test(t)) {
+      if (/^(sang|dem|than|rung|tim|ruou|bien|hophach|anhdao|vutru|vutruxanh|vutru-cucquang|vutru-hoanghon|vutru-holden|vutru-tinhvanhong|vutru-bac)$/.test(t)) {
         document.documentElement.setAttribute('data-theme', t);
       }
+      var sw = parseInt(localStorage.getItem('ghichu-html.sidebarW'), 10);
+      if (sw >= 220 && sw <= 900) document.documentElement.style.setProperty('--sidebar-w', sw + 'px');
+      if (localStorage.getItem('ghichu-html.sidebarCollapsed') === '1') document.documentElement.setAttribute('data-sidebar', 'collapsed');
     } catch (e) { /* không đọc được localStorage: dùng theme mặc định */ }
   </script>
 </head>
@@ -20,6 +24,8 @@
 
     <!-- ===== CỘT TRÁI: danh sách ghi chú theo chủ đề ===== -->
     <aside class="sidebar">
+      <!-- Dạng đầy đủ -->
+      <div class="sidebar-full">
       <div class="sidebar-head">
         <div class="brand-row">
           <h1 class="brand">📒 Sổ ghi chú</h1>
@@ -35,7 +41,15 @@
             <option value="anhdao">🌙 Hồng anh đào</option>
             <option value="vutru">🌌 Vũ trụ tím</option>
             <option value="vutruxanh">🌌 Vũ trụ xanh</option>
+            <option value="vutru-cucquang">🌌 Vũ trụ · Cực quang</option>
+            <option value="vutru-hoanghon">🌌 Vũ trụ · Hoàng hôn sao</option>
+            <option value="vutru-holden">🌌 Vũ trụ · Hố đen</option>
+            <option value="vutru-tinhvanhong">🌌 Vũ trụ · Tinh vân hồng</option>
+            <option value="vutru-bac">🌌 Vũ trụ · Ngân hà bạc</option>
           </select>
+          <button id="btnAbout" class="btn icon-btn" type="button" title="Giới thiệu · thông tin tác giả" aria-label="Giới thiệu và thông tin tác giả">ℹ</button>
+          <button id="btnCollapse" class="btn collapse-btn" type="button" aria-expanded="true"
+                  title="Thu nhỏ cột trái thành thanh biểu tượng" aria-label="Thu nhỏ cột trái">◀</button>
         </div>
         <button id="btnNew" class="btn btn-primary" type="button">+ Ghi chú mới</button>
       </div>
@@ -53,9 +67,30 @@
         <button id="btnExportAll" class="btn" type="button" title="Tải toàn bộ ghi chú thành tệp JSON để sao lưu">⬇ Sao lưu (JSON)</button>
         <button id="btnImport" class="btn" type="button" title="Nhập ghi chú từ tệp JSON đã sao lưu">⬆ Nhập (JSON)</button>
         <input id="importFile" type="file" accept=".json,application/json" hidden>
-        <button id="btnSettings" class="btn btn-wide" type="button">⚙ Cấu hình</button>
+        <div class="foot-row">
+          <button id="btnSettings" class="btn" type="button">⚙ Cấu hình</button>
+          <button id="btnLog" class="btn" type="button" title="Xem nhật ký thao tác theo tuần">📜 Nhật ký</button>
+        </div>
+      </div>
+      </div><!-- /.sidebar-full -->
+
+      <!-- Dạng thu nhỏ: chỉ còn các biểu tượng -->
+      <div class="sidebar-rail" role="toolbar" aria-label="Thanh biểu tượng">
+        <button id="btnExpand" class="btn rail-btn" type="button" aria-expanded="false"
+                title="Mở rộng cột trái" aria-label="Mở rộng cột trái">▶</button>
+        <button class="btn btn-primary rail-btn" type="button" data-rail="new" title="Ghi chú mới" aria-label="Ghi chú mới">+</button>
+        <button class="btn rail-btn" type="button" data-rail="search" title="Tìm ghi chú (mở rộng cột trái)" aria-label="Tìm ghi chú">🔍</button>
+        <button class="btn rail-btn" type="button" data-rail="settings" title="Cấu hình" aria-label="Cấu hình">⚙</button>
+        <button class="btn rail-btn" type="button" data-rail="log" title="Nhật ký" aria-label="Nhật ký">📜</button>
+        <button class="btn rail-btn" type="button" data-rail="backup" title="Sao lưu (JSON)" aria-label="Sao lưu JSON">⬇</button>
+        <button class="btn rail-btn" type="button" data-rail="import" title="Nhập (JSON)" aria-label="Nhập JSON">⬆</button>
+        <button class="btn rail-btn" type="button" data-rail="about" title="Giới thiệu · thông tin tác giả" aria-label="Giới thiệu và thông tin tác giả">ℹ</button>
       </div>
     </aside>
+
+    <!-- Thanh chia: kéo để đổi độ rộng cột trái -->
+    <div id="splitter" class="splitter" role="separator" aria-orientation="vertical" tabindex="0"
+         aria-label="Độ rộng cột trái" title="Kéo để đổi độ rộng cột trái (nhấp đúp: đặt lại)"></div>
 
     <!-- ===== CỘT PHẢI: soạn thảo ===== -->
     <main class="main">
@@ -69,10 +104,14 @@
       <section id="editor" class="editor" hidden>
         <div class="meta-row">
           <input id="titleInput" class="input title-input" type="text" placeholder="Tiêu đề ghi chú" aria-label="Tiêu đề">
-          <input id="topicInput" class="input topic-input" type="text" list="topicList" placeholder="Chủ đề (vd: Tin 7)" aria-label="Chủ đề">
-          <datalist id="topicList"></datalist>
+          <div class="topic-wrap" id="topicWrap">
+            <input id="topicInput" class="input topic-input" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="topicMenu" aria-autocomplete="list" placeholder="Nhập hoặc chọn chủ đề" aria-label="Chủ đề">
+            <button id="btnTopicMenu" class="btn topic-btn" type="button" aria-label="Chọn chủ đề đã có" title="Chọn chủ đề đã có">▾</button>
+            <div id="topicMenu" class="topic-menu" role="listbox" hidden></div>
+          </div>
           <button id="btnSave" class="btn" type="button" title="Lưu ghi chú (Ctrl+S)" hidden>💾 Lưu</button>
           <button id="btnExportHtml" class="btn" type="button" title="Tải ghi chú này thành một tệp .html độc lập có mục lục">⬇ Xuất .html</button>
+          <button id="btnExportPdf" class="btn" type="button" title="Mở hộp thoại in; chọn “Lưu thành PDF” để tạo tệp PDF">📄 Xuất PDF</button>
           <button id="btnDelete" class="btn btn-danger" type="button">🗑 Xóa</button>
         </div>
 
@@ -101,6 +140,13 @@
           <button type="button" data-tag="table" title="Bảng">▦ table</button>
           <button type="button" data-tag="hr" title="Đường kẻ ngang">hr</button>
           <button type="button" data-tag="br" title="Xuống dòng">br</button>
+          <span class="sep"></span>
+          <!-- Màu nền của trang HTML (mỗi ghi chú một nền): 5 sáng, 5 tối, 5 tối vũ trụ -->
+          <span class="bg-wrap">
+            <button id="btnBg" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="bgPopover"
+                    title="Màu nền của trang HTML (áp dụng cho Xem trước và tệp .html xuất ra)">🎨 Nền ▾</button>
+            <div id="bgPopover" class="bg-popover" hidden role="group" aria-label="Chọn màu nền"></div>
+          </span>
 
           <!-- Phông chữ + cỡ chữ cho vùng soạn thảo và xem trước -->
           <div class="view-controls">
@@ -108,6 +154,7 @@
             <select id="fontSelect" class="input" title="Phông chữ">
               <option value="sans">Sans (Segoe UI)</option>
               <option value="serif">Serif (Georgia)</option>
+              <option value="times">Times New Roman</option>
               <option value="verdana">Verdana (dễ đọc)</option>
               <option value="palatino">Palatino (sách)</option>
               <option value="mono">Mono (Consolas)</option>
@@ -115,18 +162,28 @@
             <label for="sizeRange">Cỡ</label>
             <input id="sizeRange" type="range" min="12" max="28" step="1" value="12" title="Cỡ chữ từ 12pt đến 28pt">
             <span id="sizeLabel" class="size-label">12pt</span>
+            <button id="btnViewReset" type="button" title="Về phông chữ và cỡ chữ mặc định (đặt trong ⚙ Cấu hình)">↺</button>
           </div>
         </div>
 
-        <div class="split">
-          <div class="pane">
+        <!-- Ẩn/hiện các khung (luôn giữ lại ít nhất một khung) -->
+        <div class="view-bar">
+          <span>Hiển thị:</span>
+          <button type="button" class="pane-toggle" data-pane="code" aria-pressed="true">Mã HTML</button>
+          <button type="button" class="pane-toggle" data-pane="preview" aria-pressed="true">Xem trước</button>
+        </div>
+
+        <div id="split" class="split">
+          <div id="paneCode" class="pane">
             <div class="pane-title">Mã HTML</div>
-            <textarea id="content" class="source" spellcheck="false"
-              placeholder="Nhập nội dung bằng thẻ HTML, ví dụ:&#10;&lt;h2&gt;Tiêu đề phần&lt;/h2&gt;&#10;&lt;p&gt;Nội dung…&lt;/p&gt;&#10;&#10;Bôi đen chữ rồi bấm nút trên thanh công cụ để bọc thẻ."></textarea>
+            <!-- autocapitalize/autocorrect tắt: trên iPad, chữ viết tay (Scribble) và bàn phím ảo không bị tự viết hoa
+                 hay "sửa" làm hỏng tên thẻ như <h2>. Đây là ô nhập chuẩn nên Apple Pencil viết trực tiếp được. -->
+            <textarea id="content" class="source" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"
+              placeholder="Nhập nội dung bằng thẻ HTML, ví dụ:&#10;&lt;h2&gt;Tiêu đề phần&lt;/h2&gt;&#10;&lt;p&gt;Nội dung…&lt;/p&gt;&#10;&#10;Bôi đen chữ rồi bấm nút trên thanh công cụ để bọc thẻ.&#10;Trên iPad: viết thẳng bằng Apple Pencil vào khung này (Scribble)."></textarea>
           </div>
-          <div class="pane">
+          <div id="panePreview" class="pane">
             <div class="pane-title">Xem trước</div>
-            <div class="preview-scroll">
+            <div id="previewScroll" class="preview-scroll">
               <nav id="tocWrap" class="toc" hidden>
                 <div class="toc-title">Mục lục</div>
                 <ul id="toc"></ul>
@@ -143,11 +200,11 @@
 
   <!-- ===== Hộp thoại Cấu hình ===== -->
   <dialog id="settingsDialog" class="dialog" aria-labelledby="settingsTitle">
+    <div class="dialog-head" title="Kéo để di chuyển · nhấp đúp để phóng to/thu nhỏ">
+      <h2 id="settingsTitle">⚙ Cấu hình</h2>
+      <button id="btnCloseSettings" class="btn" type="button" aria-label="Đóng">✕</button>
+    </div>
     <div class="dialog-body">
-      <div class="dialog-head">
-        <h2 id="settingsTitle">⚙ Cấu hình</h2>
-        <button id="btnCloseSettings" class="btn" type="button" aria-label="Đóng">✕</button>
-      </div>
 
       <section class="setting">
         <label class="switch-row" for="autoSaveToggle">
@@ -157,6 +214,21 @@
             <small>Bật: tự lưu sau khi ngừng gõ khoảng 0,5 giây. Tắt: chỉ lưu khi bấm nút 💾 Lưu hoặc Ctrl+S; ứng dụng sẽ hỏi nếu bạn chuyển ghi chú, xuất tệp hoặc đóng trang khi còn thay đổi chưa lưu.</small>
           </span>
         </label>
+      </section>
+
+      <section class="setting">
+        <h3>Phông chữ và cỡ chữ mặc định</h3>
+        <p class="hint">Áp dụng cho vùng soạn thảo và xem trước mỗi khi mở ứng dụng, và áp dụng ngay bây giờ. Phông/cỡ chọn trên thanh công cụ chỉ đổi tạm thời trong lần mở này; nút ↺ ở thanh công cụ đưa về mặc định.</p>
+        <div class="field-row">
+          <label for="defFontSelect">Phông chữ</label>
+          <select id="defFontSelect" class="input"></select>
+        </div>
+        <div class="field-row">
+          <label for="defSizeRange">Cỡ chữ</label>
+          <input id="defSizeRange" type="range" min="12" max="28" step="1" value="12">
+          <span id="defSizeLabel" class="size-label">12pt</span>
+        </div>
+        <div id="defFontSample" class="font-sample">Mẫu chữ: Tin học THCS – Aa Bb Cc 0123 – Tiếng Việt có dấu</div>
       </section>
 
       <section class="setting">
@@ -173,6 +245,39 @@
         <p class="hint" style="margin-top:10px">Khi chọn file có sẵn, nội dung file được gộp vào ghi chú hiện có (ghi chú nào mới hơn thì được giữ), rồi file được cập nhật theo dữ liệu hiện tại. Ngắt kết nối không xóa file trên máy.</p>
         <p id="fileSupportNote" class="hint" hidden>Trình duyệt này chưa hỗ trợ ghi file trực tiếp (cần Chrome hoặc Edge trên máy tính). Hãy dùng nút Sao lưu (JSON) và Nhập (JSON) ở cột trái.</p>
       </section>
+    </div>
+  </dialog>
+
+  <!-- ===== Hộp thoại Giới thiệu (About) ===== -->
+  <dialog id="aboutDialog" class="dialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head" title="Kéo để di chuyển · nhấp đúp để phóng to/thu nhỏ">
+      <h2 id="aboutTitle">ℹ Giới thiệu</h2>
+      <button id="btnCloseAbout" class="btn" type="button" aria-label="Đóng">✕</button>
+    </div>
+    <div class="dialog-body about">
+      <div class="about-logo" aria-hidden="true">📒</div>
+      <h3 class="about-name">Sổ ghi chú HTML</h3>
+      <p class="about-ver">Phiên bản 1.0 · 11/2026</p>
+      <p class="about-author">Tác giả: <strong>Vũ Nguyễn Hoàng Anh</strong></p>
+      <p class="about-copy">© 11/2026 Vũ Nguyễn Hoàng Anh</p>
+    </div>
+  </dialog>
+
+  <!-- ===== Hộp thoại Nhật ký (log theo tuần) ===== -->
+  <dialog id="logDialog" class="dialog dialog-wide" aria-labelledby="logTitle">
+    <div class="dialog-head" title="Kéo để di chuyển · nhấp đúp để phóng to/thu nhỏ">
+      <h2 id="logTitle">📜 Nhật ký thao tác</h2>
+      <button id="btnCloseLog" class="btn" type="button" aria-label="Đóng">✕</button>
+    </div>
+    <div class="dialog-body fill">
+      <p class="hint">Ghi lại các thao tác: tạo, lưu, xóa ghi chú, xuất/nhập, đổi cấu hình, lỗi file. Nhóm theo tuần (thứ Hai – Chủ nhật). Tối đa 2000 mục gần nhất; mục cũ hơn tự bị loại. Nhật ký lưu trong trình duyệt, không nằm trong file sao lưu.</p>
+      <div class="log-toolbar">
+        <button id="logSelectAll" class="btn" type="button">Chọn tất cả</button>
+        <button id="logClearSel" class="btn" type="button">Bỏ chọn</button>
+        <button id="logDelete" class="btn btn-danger" type="button">Xóa đã chọn (0)</button>
+        <span id="logCount" class="log-count"></span>
+      </div>
+      <div id="logList" class="log-list"></div>
     </div>
   </dialog>
 
