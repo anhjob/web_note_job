@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="app-build" content="2026-11-07.pdf1">
-  <title>Sổ ghi chú HTML</title>
+  <meta name="app-build" content="2026-11-29.tab1">
+  <title>web_note_job</title>
   <link rel="stylesheet" href="style.css">
   <!-- Áp theme đã lưu ngay từ đầu để tránh nháy màu khi tải trang -->
   <script>
@@ -28,8 +28,27 @@
       <div class="sidebar-full">
       <div class="sidebar-head">
         <div class="brand-row">
-          <h1 class="brand">📒 Sổ ghi chú</h1>
-          <select id="themeSelect" class="input theme-select" aria-label="Giao diện màu" title="Đổi giao diện màu">
+          <h1 class="brand">📒 web_note_job</h1>
+          <button id="btnCollapse" class="btn collapse-btn" type="button" aria-expanded="true"
+                  title="Thu nhỏ cột trái thành thanh biểu tượng" aria-label="Thu nhỏ cột trái">◀</button>
+        </div>
+      </div>
+
+      <div class="icon-bar" role="toolbar" aria-label="Chức năng chính">
+        <span class="ib" data-tip="Tạo ghi chú mới"><button id="btnNew" class="btn btn-primary ib-btn" type="button" title="Tạo ghi chú mới" aria-label="Tạo ghi chú mới">＋</button></span>
+        <div class="tools-wrap" data-tip="Công cụ">
+          <button id="btnTools" class="btn ib-btn tools-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu" aria-label="Công cụ" title="Công cụ: chọn để xóa, thùng rác, sao lưu, nhập, nhật ký">🛠</button>
+          <div id="toolsMenu" class="tools-menu" role="menu" hidden>
+            <button id="btnSelectMode" class="menu-item" role="menuitem" type="button" title="Mở cửa sổ chọn nhiều ghi chú để xóa (chuyển vào thùng rác)">☑ Chọn để xóa…</button>
+            <button id="btnTrash" class="menu-item" role="menuitem" type="button" title="Xem, khôi phục hoặc xóa vĩnh viễn các ghi chú đã xóa">🗑 Thùng rác (0)</button>
+            <button id="btnExportAll" class="menu-item" role="menuitem" type="button" title="Sao lưu TOÀN BỘ dữ liệu (ghi chú kể cả thùng rác, nhật ký, cấu hình, giao diện, nút định dạng) thành một tệp JSON">⬇ Sao lưu</button>
+            <button id="btnImport" class="menu-item" role="menuitem" type="button" title="Nhập tệp sao lưu JSON: phục hồi đúng như lúc sao lưu, hoặc gộp ghi chú">⬆ Nhập / phục hồi</button>
+            <button id="btnLog" class="menu-item" role="menuitem" type="button" title="Xem nhật ký thao tác theo tuần">📜 Nhật ký</button>
+            <input id="importFile" type="file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+        <span class="ib" data-tip="Cấu hình"><button id="btnSettings" class="btn ib-btn" type="button" title="Cấu hình: tự động lưu, tệp lưu trữ, phông chữ mặc định" aria-label="Cấu hình">⚙</button></span>
+        <span class="ib theme-ib" data-tip="Giao diện màu"><span class="ib-face" aria-hidden="true">🎨</span><select id="themeSelect" class="theme-select" aria-label="Giao diện màu" title="Đổi giao diện màu">
             <option value="sang">☀ Sáng</option>
             <option value="dem">🌙 Xanh đêm</option>
             <option value="than">🌙 Than chì</option>
@@ -46,12 +65,8 @@
             <option value="vutru-holden">🌌 Vũ trụ · Hố đen</option>
             <option value="vutru-tinhvanhong">🌌 Vũ trụ · Tinh vân hồng</option>
             <option value="vutru-bac">🌌 Vũ trụ · Ngân hà bạc</option>
-          </select>
-          <button id="btnAbout" class="btn icon-btn" type="button" title="Giới thiệu · thông tin tác giả" aria-label="Giới thiệu và thông tin tác giả">ℹ</button>
-          <button id="btnCollapse" class="btn collapse-btn" type="button" aria-expanded="true"
-                  title="Thu nhỏ cột trái thành thanh biểu tượng" aria-label="Thu nhỏ cột trái">◀</button>
-        </div>
-        <button id="btnNew" class="btn btn-primary" type="button">+ Ghi chú mới</button>
+          </select></span>
+        <span class="ib" data-tip="Giới thiệu"><button id="btnAbout" class="btn ib-btn" type="button" title="Giới thiệu · thông tin tác giả" aria-label="Giới thiệu và thông tin tác giả">ℹ</button></span>
       </div>
 
       <input id="searchInput" class="input" type="search" placeholder="Tìm theo tiêu đề, chủ đề, nội dung…" aria-label="Tìm ghi chú">
@@ -60,18 +75,6 @@
       <div class="note-count" id="noteCount"></div>
       <div id="noteList" class="note-list"></div>
 
-      <!-- Trạng thái file lưu trữ mặc định (bấm để mở Cấu hình / cấp quyền lại) -->
-      <button id="fileIndicator" class="file-indicator" type="button"></button>
-
-      <div class="sidebar-foot">
-        <button id="btnExportAll" class="btn" type="button" title="Tải toàn bộ ghi chú thành tệp JSON để sao lưu">⬇ Sao lưu (JSON)</button>
-        <button id="btnImport" class="btn" type="button" title="Nhập ghi chú từ tệp JSON đã sao lưu">⬆ Nhập (JSON)</button>
-        <input id="importFile" type="file" accept=".json,application/json" hidden>
-        <div class="foot-row">
-          <button id="btnSettings" class="btn" type="button">⚙ Cấu hình</button>
-          <button id="btnLog" class="btn" type="button" title="Xem nhật ký thao tác theo tuần">📜 Nhật ký</button>
-        </div>
-      </div>
       </div><!-- /.sidebar-full -->
 
       <!-- Dạng thu nhỏ: chỉ còn các biểu tượng -->
@@ -82,6 +85,7 @@
         <button class="btn rail-btn" type="button" data-rail="search" title="Tìm ghi chú (mở rộng cột trái)" aria-label="Tìm ghi chú">🔍</button>
         <button class="btn rail-btn" type="button" data-rail="settings" title="Cấu hình" aria-label="Cấu hình">⚙</button>
         <button class="btn rail-btn" type="button" data-rail="log" title="Nhật ký" aria-label="Nhật ký">📜</button>
+        <button class="btn rail-btn" type="button" data-rail="trash" title="Thùng rác" aria-label="Thùng rác">🗑</button>
         <button class="btn rail-btn" type="button" data-rail="backup" title="Sao lưu (JSON)" aria-label="Sao lưu JSON">⬇</button>
         <button class="btn rail-btn" type="button" data-rail="import" title="Nhập (JSON)" aria-label="Nhập JSON">⬆</button>
         <button class="btn rail-btn" type="button" data-rail="about" title="Giới thiệu · thông tin tác giả" aria-label="Giới thiệu và thông tin tác giả">ℹ</button>
@@ -93,7 +97,57 @@
          aria-label="Độ rộng cột trái" title="Kéo để đổi độ rộng cột trái (nhấp đúp: đặt lại)"></div>
 
     <!-- ===== CỘT PHẢI: soạn thảo ===== -->
-    <main class="main">
+    <main class="main" data-view="notes">
+
+      <div class="main-tabs" role="tablist" aria-label="Chế độ xem">
+        <button id="tabNotes" class="main-tab active" type="button" role="tab" aria-selected="true">📝 Ghi chú</button>
+        <button id="tabSchedule" class="main-tab" type="button" role="tab" aria-selected="false">📅 Lịch làm việc <span id="tabSchedBadge" class="tab-badge" hidden></span></button>
+        <button id="tabTopics" class="main-tab" type="button" role="tab" aria-selected="false">🏷 Quản lý chủ đề</button>
+      </div>
+
+      <section id="topicsPane" class="schedule topics-pane" aria-label="Quản lý chủ đề">
+        <div class="schedule-head">
+          <h2>🏷 Quản lý chủ đề</h2>
+          <span id="topicMgrCount" class="sched-count"></span>
+        </div>
+        <p class="hint">Tạo chủ đề mới, <b>ẩn/hiện</b> chủ đề (chủ đề ẩn: ghi chú của nó không hiện ở danh sách bên trái, nhưng không bị xóa) hoặc <b>xóa</b> chủ đề (ghi chú chuyển sang “Chưa phân loại”, không bị xóa).</p>
+        <div class="tm-form">
+          <input id="topicMgrInput" class="input" type="text" maxlength="60" placeholder="Tên chủ đề mới…" aria-label="Tên chủ đề mới" autocomplete="off">
+          <button id="topicMgrAdd" class="btn btn-primary" type="button">＋ Tạo chủ đề</button>
+          <button id="topicMgrShowAll" class="btn" type="button">👁 Hiện tất cả</button>
+          <button id="topicMgrHideAll" class="btn" type="button">🙈 Ẩn tất cả</button>
+        </div>
+        <p id="topicMgrMsg" class="hint tm-msg" role="status" aria-live="polite"></p>
+        <div class="sched-scroll">
+          <table class="sched-table tm-table">
+            <thead><tr><th class="c-no">No.</th><th>Chủ đề</th><th>Số ghi chú</th><th>Hiện / ẩn</th><th>Thao tác</th></tr></thead>
+            <tbody id="topicMgrBody"></tbody>
+          </table>
+          <p id="topicMgrEmpty" class="sched-empty" hidden>Chưa có chủ đề nào. Hãy tạo chủ đề mới ở ô phía trên.</p>
+        </div>
+      </section>
+
+      <section id="schedulePane" class="schedule" aria-label="Lịch làm việc">
+        <div class="schedule-head">
+          <h2>📅 Lịch làm việc</h2>
+          <span id="schedCount" class="sched-count"></span>
+        </div>
+        <p class="hint">Danh sách tự lập từ các đoạn chữ đã bôi đen rồi bấm <b>🕒 Ngày</b> trong ghi chú. Bấm tiêu đề cột để sắp xếp (bấm lại để đảo chiều); tích ô <b>Đã hoàn thành</b> để đánh dấu xong. Sửa hoặc xóa đoạn chữ trong ghi chú thì bảng này tự cập nhật.</p>
+        <div class="sched-scroll">
+          <table class="sched-table">
+            <thead><tr id="schedHead">
+              <th class="c-no" data-sort="no" aria-sort="none"><button type="button" class="sort-btn" data-sort="no" title="Sắp xếp theo thứ tự mặc định (ngày hoàn thành)">No.<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th data-sort="text" aria-sort="none"><button type="button" class="sort-btn" data-sort="text" title="Sắp xếp theo nội dung">Nội dung<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="c-date" data-sort="date" aria-sort="none"><button type="button" class="sort-btn" data-sort="date" title="Sắp xếp theo ngày hoàn thành">Ngày hoàn thành<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="c-done" data-sort="done" aria-sort="none"><button type="button" class="sort-btn" data-sort="done" title="Sắp xếp theo trạng thái hoàn thành">Đã hoàn thành<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th data-sort="note" aria-sort="none"><button type="button" class="sort-btn" data-sort="note" title="Sắp xếp theo ghi chú / chủ đề">Ghi chú<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="c-ndate" data-sort="ndate" aria-sort="none"><button type="button" class="sort-btn" data-sort="ndate" title="Sắp xếp theo ngày tạo ghi chú">Ngày ghi chú<span class="sort-ind" aria-hidden="true"></span></button></th>
+            </tr></thead>
+            <tbody id="schedBody"></tbody>
+          </table>
+          <div id="schedEmpty" class="sched-empty" hidden>Chưa có công việc nào. Mở một ghi chú, bôi đen đoạn chữ cần nhớ rồi bấm <b>🕒 Ngày</b> và chọn ngày trên lịch.</div>
+        </div>
+      </section>
 
       <div id="emptyState" class="empty">
         <div class="empty-icon">📝</div>
@@ -109,46 +163,22 @@
             <button id="btnTopicMenu" class="btn topic-btn" type="button" aria-label="Chọn chủ đề đã có" title="Chọn chủ đề đã có">▾</button>
             <div id="topicMenu" class="topic-menu" role="listbox" hidden></div>
           </div>
-          <button id="btnSave" class="btn" type="button" title="Lưu ghi chú (Ctrl+S)" hidden>💾 Lưu</button>
-          <button id="btnExportHtml" class="btn" type="button" title="Tải ghi chú này thành một tệp .html độc lập có mục lục">⬇ Xuất .html</button>
-          <button id="btnExportPdf" class="btn" type="button" title="Mở hộp thoại in; chọn “Lưu thành PDF” để tạo tệp PDF">📄 Xuất PDF</button>
-          <button id="btnDelete" class="btn btn-danger" type="button">🗑 Xóa</button>
+          <div class="export-group" role="group" aria-label="Xuất ghi chú">
+            <span class="export-label">Xuất:</span>
+            <button id="btnExportHtml" class="btn" type="button" title="Tải ghi chú này thành một tệp .html độc lập có mục lục">⬇ .html</button>
+            <button id="btnExportPdf" class="btn" type="button" title="Mở hộp thoại in; chọn “Lưu thành PDF” để tạo tệp PDF">📄 PDF</button>
+          </div>
+          <button id="btnSave" class="btn btn-save" type="button" title="Không có thay đổi cần lưu" disabled>💾 Lưu</button>
         </div>
 
         <!-- Thanh chèn thẻ HTML thường dùng -->
-        <div id="toolbar" class="toolbar" role="toolbar" aria-label="Chèn thẻ HTML">
-          <button type="button" data-tag="h1" title="Tiêu đề cấp 1">H1</button>
-          <button type="button" data-tag="h2" title="Tiêu đề cấp 2">H2</button>
-          <button type="button" data-tag="h3" title="Tiêu đề cấp 3">H3</button>
-          <button type="button" data-tag="p" title="Đoạn văn">&lt;p&gt;</button>
-          <span class="sep"></span>
-          <button type="button" data-tag="strong" title="In đậm"><b>B</b></button>
-          <button type="button" data-tag="em" title="In nghiêng"><i>I</i></button>
-          <button type="button" data-tag="u" title="Gạch chân"><u>U</u></button>
-          <button type="button" data-tag="mark" title="Tô sáng">mark</button>
-          <button type="button" data-tag="sub" title="Chỉ số dưới">x₂</button>
-          <button type="button" data-tag="sup" title="Chỉ số trên">x²</button>
-          <span class="sep"></span>
-          <button type="button" data-tag="ul" title="Danh sách không thứ tự">• ul</button>
-          <button type="button" data-tag="ol" title="Danh sách có thứ tự">1. ol</button>
-          <button type="button" data-tag="blockquote" title="Trích dẫn">❝</button>
-          <button type="button" data-tag="code" title="Mã nội dòng">&lt;code&gt;</button>
-          <button type="button" data-tag="pre" title="Khối mã">pre</button>
-          <span class="sep"></span>
-          <button type="button" data-tag="a" title="Liên kết">🔗 a</button>
-          <button type="button" data-tag="img" title="Hình ảnh">🖼 img</button>
-          <button type="button" data-tag="table" title="Bảng">▦ table</button>
-          <button type="button" data-tag="hr" title="Đường kẻ ngang">hr</button>
-          <button type="button" data-tag="br" title="Xuống dòng">br</button>
-          <span class="sep"></span>
-          <!-- Màu nền của trang HTML (mỗi ghi chú một nền): 5 sáng, 5 tối, 5 tối vũ trụ -->
-          <span class="bg-wrap">
-            <button id="btnBg" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="bgPopover"
-                    title="Màu nền của trang HTML (áp dụng cho Xem trước và tệp .html xuất ra)">🎨 Nền ▾</button>
-            <div id="bgPopover" class="bg-popover" hidden role="group" aria-label="Chọn màu nền"></div>
-          </span>
-
-          <!-- Phông chữ + cỡ chữ cho vùng soạn thảo và xem trước -->
+        <!-- Ẩn/hiện các khung (luôn giữ lại ít nhất một khung) -->
+        <div class="view-bar">
+          <div class="view-panes" role="group" aria-label="Ẩn/hiện khung">
+            <span>Hiển thị:</span>
+            <button type="button" class="pane-toggle" data-pane="code" aria-pressed="true">Soạn thảo</button>
+            <button type="button" class="pane-toggle" data-pane="preview" aria-pressed="true">Xem trước</button>
+          </div>
           <div class="view-controls">
             <label for="fontSelect">Phông</label>
             <select id="fontSelect" class="input" title="Phông chữ">
@@ -166,16 +196,73 @@
           </div>
         </div>
 
-        <!-- Ẩn/hiện các khung (luôn giữ lại ít nhất một khung) -->
-        <div class="view-bar">
-          <span>Hiển thị:</span>
-          <button type="button" class="pane-toggle" data-pane="code" aria-pressed="true">Mã HTML</button>
-          <button type="button" class="pane-toggle" data-pane="preview" aria-pressed="true">Xem trước</button>
+        <!-- Nút icon nổi góc trên bên phải: bấm để hiện/ẩn bảng nhóm nút định dạng (H1, H2, B, I…) -->
+        <div class="float-anchor">
+          <div class="float-wrap">
+            <button id="btnFloat" class="float-btn" type="button" aria-expanded="false" aria-controls="toolbar" title="Định dạng: hiện nhóm nút H1, H2, B, I, bảng, ảnh…" aria-label="Hiện bảng định dạng">Aa</button>
+            <div id="toolbar" class="toolbar float-panel" role="toolbar" aria-label="Chèn thẻ HTML" hidden>
+          <div class="tb-group" role="group" aria-label="Tiêu đề và đoạn">
+            <button type="button" data-tag="h1" title="Tiêu đề cấp 1">H1</button>
+            <button type="button" data-tag="h2" title="Tiêu đề cấp 2">H2</button>
+            <button type="button" data-tag="h3" title="Tiêu đề cấp 3">H3</button>
+            <button type="button" data-tag="p" title="Đoạn văn">&lt;p&gt;</button>
+          </div>
+          <div class="tb-group" role="group" aria-label="Định dạng chữ">
+            <button type="button" data-tag="strong" title="In đậm"><b>B</b></button>
+            <button type="button" data-tag="em" title="In nghiêng"><i>I</i></button>
+            <button type="button" data-tag="u" title="Gạch chân"><u>U</u></button>
+            <button type="button" data-tag="mark" title="Tô sáng">mark</button>
+            <button type="button" data-tag="sub" title="Chỉ số dưới">x₂</button>
+            <button type="button" data-tag="sup" title="Chỉ số trên">x²</button>
+          </div>
+          <div class="tb-group" role="group" aria-label="Khối nội dung">
+            <button type="button" data-tag="ul" title="Danh sách không thứ tự">• ul</button>
+            <button type="button" data-tag="ol" title="Danh sách có thứ tự">1. ol</button>
+            <button type="button" data-tag="blockquote" title="Trích dẫn">❝</button>
+            <button type="button" data-tag="code" title="Mã nội dòng">&lt;code&gt;</button>
+            <button type="button" data-tag="pre" title="Khối mã">pre</button>
+          </div>
+          <div class="tb-group" role="group" aria-label="Chèn">
+            <button type="button" data-tag="a" title="Liên kết">🔗 a</button>
+            <button type="button" data-tag="img" title="Hình ảnh">🖼 img</button>
+            <button type="button" data-tag="table" title="Bảng">▦ table</button>
+            <button type="button" data-tag="hr" title="Đường kẻ ngang">hr</button>
+            <button type="button" data-tag="br" title="Xuống dòng">br</button>
+            <span class="cal-wrap">
+              <button id="btnDate" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="calPopover" title="Chọn ngày hoàn thành từ lịch: chèn ngày vào cạnh đoạn chữ đang bôi đen và đưa đoạn đó vào tab Lịch làm việc">🕒 Ngày</button>
+              <div id="calPopover" class="cal-popover" hidden role="dialog" aria-label="Chọn ngày hoàn thành">
+                <div class="cal-head">
+                  <button id="calPrev" type="button" class="cal-nav" aria-label="Tháng trước">‹</button>
+                  <strong id="calTitle" class="cal-title" aria-live="polite"></strong>
+                  <button id="calNext" type="button" class="cal-nav" aria-label="Tháng sau">›</button>
+                </div>
+                <div id="calGrid" class="cal-grid" role="grid"></div>
+                <div id="calHint" class="cal-hint"></div>
+                <div class="cal-foot"><button id="calToday" type="button" class="cal-today">Hôm nay</button></div>
+              </div>
+            </span>
+          </div>
+          <div class="tb-group tb-advanced" role="group" aria-label="Nâng cao">
+            <!-- Màu nền của trang HTML (mỗi ghi chú một nền): 5 sáng, 5 tối, 5 tối vũ trụ -->
+          <span class="bg-wrap">
+            <button id="btnBg" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="bgPopover"
+                    title="Màu nền của trang HTML (áp dụng cho Xem trước và tệp .html xuất ra)">🎨 Nền ▾</button>
+            <div id="bgPopover" class="bg-popover" hidden role="group" aria-label="Chọn màu nền"></div>
+          </span>
+            <!-- Chèn nhanh thành phần Bootstrap (nút, thông báo, thẻ, bảng, lưới…) -->
+          <span class="bs-wrap">
+            <button id="btnBs" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="bsPopover"
+                    title="Chèn nhanh thành phần Bootstrap (nút, thông báo, thẻ, bảng, lưới…)">🅱 Bootstrap ▾</button>
+            <div id="bsPopover" class="bs-popover" hidden role="group" aria-label="Chèn thành phần Bootstrap"></div>
+          </span>
+          </div>
+        </div>
+          </div>
         </div>
 
         <div id="split" class="split">
           <div id="paneCode" class="pane">
-            <div class="pane-title">Mã HTML</div>
+            <div class="pane-title">Mã HTML <span class="pane-hint">· phím Tab = 3 dấu cách</span></div>
             <!-- autocapitalize/autocorrect tắt: trên iPad, chữ viết tay (Scribble) và bàn phím ảo không bị tự viết hoa
                  hay "sửa" làm hỏng tên thẻ như <h2>. Đây là ô nhập chuẩn nên Apple Pencil viết trực tiếp được. -->
             <textarea id="content" class="source" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"
@@ -193,8 +280,13 @@
           </div>
         </div>
 
-        <div id="status" class="status" role="status"></div>
       </section>
+
+      <!-- Dòng trạng thái: "Cập nhật lần cuối…" bên trái, trạng thái file lưu trữ mặc định bên phải (bấm để mở Cấu hình / cấp quyền lại) -->
+      <div class="status-row">
+        <div id="status" class="status" role="status"></div>
+        <button id="fileIndicator" class="file-indicator" type="button"></button>
+      </div>
     </main>
   </div>
 
@@ -217,6 +309,13 @@
       </section>
 
       <section class="setting">
+        <h3>Lịch làm việc: ngày đến hạn</h3>
+        <p class="hint">Tab 📅 Lịch làm việc hiện con số các việc chưa hoàn thành mà ngày hoàn thành rơi vào khoảng từ hôm nay đến số ngày sau đây (việc đã quá hạn cũng được tính, con số chuyển màu đỏ). Nhập 0 để chỉ tính việc đến hạn trong hôm nay.</p>
+        <div class="field-row"><label for="dueDaysInput">Sắp đến hạn trong</label>
+          <input id="dueDaysInput" class="input" type="number" min="0" max="365" step="1" inputmode="numeric" style="max-width:110px"> <span>ngày tới</span></div>
+      </section>
+
+      <section class="setting">
         <h3>Phông chữ và cỡ chữ mặc định</h3>
         <p class="hint">Áp dụng cho vùng soạn thảo và xem trước mỗi khi mở ứng dụng, và áp dụng ngay bây giờ. Phông/cỡ chọn trên thanh công cụ chỉ đổi tạm thời trong lần mở này; nút ↺ ở thanh công cụ đưa về mặc định.</p>
         <div class="field-row">
@@ -229,6 +328,33 @@
           <span id="defSizeLabel" class="size-label">12pt</span>
         </div>
         <div id="defFontSample" class="font-sample">Mẫu chữ: Tin học THCS – Aa Bb Cc 0123 – Tiếng Việt có dấu</div>
+      </section>
+
+      <section class="setting" id="tbCfgSection">
+        <h3>Nút trong popup định dạng</h3>
+        <p class="hint">Chọn nút nào hiện hoặc ẩn trong popup định dạng (nút nổi Aa và menu 🅱 Bootstrap). Nút có sẵn chỉ ẩn/hiện, không mất; nút tự tạo có thể sửa hoặc xóa. Thiết lập lưu trong trình duyệt này.</p>
+        <div class="btn-row" style="margin-bottom:8px">
+          <button id="tbCfgShowAll" class="btn" type="button">👁 Hiện tất cả</button>
+          <button id="tbCfgHideAll" class="btn" type="button">🙈 Ẩn tất cả</button>
+          <button id="tbCfgExport" class="btn" type="button" title="Lưu cấu hình nút (ẩn/hiện + nút tự tạo) thành tệp JSON">⬇ Xuất JSON</button>
+          <button id="tbCfgImport" class="btn" type="button" title="Nạp cấu hình nút từ tệp JSON đã xuất">⬆ Nhập JSON</button>
+          <input id="tbCfgFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div id="tbCfgList" class="tbcfg-list"></div>
+        <h4 class="tbcfg-head">Định nghĩa nút mới</h4>
+        <p class="hint">Icon sẽ hiện trong popup định dạng. Mã mẫu là thẻ HTML; <code>{sel}</code> được thay bằng chữ đang bôi đen (nếu không bôi đen thì dùng chữ mặc định). Loại Bootstrap: khi bấm nút sẽ tự bật Bootstrap cho ghi chú.</p>
+        <div class="field-row"><label for="tbcIcon">Icon</label><input id="tbcIcon" class="input" type="text" maxlength="8" placeholder="ví dụ: ⭐ hoặc [!]"></div>
+        <div class="field-row"><label for="tbcTitle">Tên gợi ý</label><input id="tbcTitle" class="input" type="text" maxlength="60" placeholder="ví dụ: Ghi chú quan trọng"></div>
+        <div class="field-row"><label for="tbcKind">Loại</label>
+          <select id="tbcKind" class="input"><option value="html">Thẻ HTML</option><option value="bs">Thẻ Bootstrap</option></select></div>
+        <div class="field-row" style="align-items:flex-start"><label for="tbcTpl">Mã mẫu</label>
+          <textarea id="tbcTpl" class="input tbcfg-tpl" rows="4" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder='ví dụ: &lt;span class="badge text-bg-warning"&gt;{sel}&lt;/span&gt;'></textarea></div>
+        <div class="field-row"><label for="tbcDef">Chữ mặc định</label><input id="tbcDef" class="input" type="text" maxlength="200" placeholder="dùng thay {sel} khi chưa bôi đen chữ"></div>
+        <div class="btn-row">
+          <button id="tbcSave" class="btn" type="button">＋ Thêm nút</button>
+          <button id="tbcCancel" class="btn" type="button" hidden>Hủy sửa</button>
+        </div>
+        <p id="tbcMsg" class="hint" role="status" aria-live="polite" style="margin-top:8px"></p>
       </section>
 
       <section class="setting">
@@ -256,7 +382,7 @@
     </div>
     <div class="dialog-body about">
       <div class="about-logo" aria-hidden="true">📒</div>
-      <h3 class="about-name">Sổ ghi chú HTML</h3>
+      <h3 class="about-name">web_note_job</h3>
       <p class="about-ver">Phiên bản 1.0 · 11/2026</p>
       <p class="about-author">Tác giả: <strong>Vũ Nguyễn Hoàng Anh</strong></p>
       <p class="about-copy">© 11/2026 Vũ Nguyễn Hoàng Anh</p>
@@ -281,6 +407,78 @@
     </div>
   </dialog>
 
+  <!-- ===== Hộp thoại Thùng rác ===== -->
+  <dialog id="importDialog" class="dialog" aria-labelledby="importTitle">
+    <div class="dialog-head" title="Kéo để di chuyển · nhấp đúp để phóng to/thu nhỏ">
+      <h2 id="importTitle">⬆ Nhập / phục hồi dữ liệu</h2>
+      <button id="btnCloseImport" class="btn" type="button" aria-label="Đóng">✕</button>
+    </div>
+    <div class="dialog-body">
+      <pre id="importSummary" class="imp-summary"></pre>
+      <label class="imp-opt"><input type="radio" name="impMode" id="impModeReplace">
+        <span><strong>Phục hồi (thay thế toàn bộ)</strong><small id="impReplaceHint"></small></span></label>
+      <label class="imp-opt"><input type="radio" name="impMode" id="impModeMerge">
+        <span><strong>Gộp ghi chú</strong><small>Chỉ thêm ghi chú còn thiếu và cập nhật bản cũ hơn (kể cả đưa lại ghi chú đã bị chuyển vào thùng rác sau lần sao lưu). Không xóa gì; nhật ký, cấu hình và giao diện giữ nguyên.</small></span></label>
+      <label class="imp-opt imp-check"><input type="checkbox" id="impAutoBackup" checked>
+        <span><strong>Tải bản sao lưu dữ liệu hiện tại trước khi phục hồi</strong><small>Khuyến nghị: để quay lại được nếu chọn nhầm tệp.</small></span></label>
+      <p id="impMsg" class="hint" role="status" aria-live="polite"></p>
+      <div class="btn-row">
+        <button id="impDo" class="btn btn-primary" type="button">Thực hiện</button>
+        <button id="impCancel" class="btn" type="button">Hủy</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="selDialog" class="dialog dialog-wide" aria-labelledby="selTitle">
+    <div class="dialog-head" title="Kéo để di chuyển · nhấp đúp để phóng to/thu nhỏ">
+      <h2 id="selTitle">☑ Chọn ghi chú để xóa</h2>
+      <button id="btnCloseSel" class="btn" type="button" aria-label="Đóng">✕</button>
+    </div>
+    <div class="dialog-body fill">
+      <p class="hint">Tích chọn các ghi chú cần xóa rồi bấm <b>Xóa đã chọn</b>. Ghi chú được chuyển vào 🗑 Thùng rác, vẫn khôi phục được. Bộ lọc bên dưới chỉ ảnh hưởng danh sách trong cửa sổ này; những ghi chú đã tích vẫn được giữ khi đổi bộ lọc.</p>
+      <div class="sel-filter">
+        <input id="selSearch" class="input" type="search" placeholder="Tìm theo tiêu đề, chủ đề, nội dung…" aria-label="Tìm trong danh sách xóa">
+        <select id="selTopic" class="input" aria-label="Lọc theo chủ đề"></select>
+      </div>
+      <div class="log-toolbar">
+        <button id="selAll" class="btn" type="button">Chọn tất cả đang hiển thị</button>
+        <button id="selNone" class="btn" type="button">Bỏ chọn</button>
+        <button id="selDelete" class="btn btn-danger" type="button">🗑 Xóa đã chọn (0)</button>
+        <span id="selCount" class="log-count"></span>
+      </div>
+      <div id="selList" class="log-list"></div>
+    </div>
+  </dialog>
+
+  <dialog id="trashDialog" class="dialog dialog-wide" aria-labelledby="trashTitle">
+    <div class="dialog-head" title="Kéo để di chuyển · nhấp đúp để phóng to/thu nhỏ">
+      <h2 id="trashTitle">🗑 Thùng rác</h2>
+      <button id="btnCloseTrash" class="btn" type="button" aria-label="Đóng">✕</button>
+    </div>
+    <div class="dialog-body fill">
+      <p class="hint">Ghi chú đã xóa được giữ ở đây. <b>Khôi phục</b> để đưa về danh sách, hoặc <b>Xóa vĩnh viễn</b> để xóa hẳn (không thể hoàn tác). Thùng rác nằm trong tệp sao lưu JSON và file lưu trữ mặc định.</p>
+      <div class="log-toolbar">
+        <button id="trashSelectAll" class="btn" type="button">Chọn tất cả</button>
+        <button id="trashClearSel" class="btn" type="button">Bỏ chọn</button>
+        <button id="trashRestore" class="btn btn-primary" type="button">↩ Khôi phục (0)</button>
+        <button id="trashPurge" class="btn btn-danger" type="button">✕ Xóa vĩnh viễn (0)</button>
+        <button id="trashEmpty" class="btn btn-danger" type="button">Dọn sạch thùng rác</button>
+        <span id="trashCount" class="log-count"></span>
+      </div>
+      <div id="trashList" class="log-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Nút nổi 📑 Mục lục: cố định theo màn hình (mặc định sát mép phải), kéo thả để đổi vị trí; bấm để xem mục lục -->
+  <div id="tocFab" class="to-top-wrap" hidden>
+    <div id="tocPopover" class="toc-pop" role="dialog" aria-label="Mục lục của ghi chú" hidden>
+      <div class="toc-pop-head">📑 Mục lục ghi chú</div>
+      <ul id="tocPopList" class="toc toc-pop-list"></ul>
+    </div>
+    <button id="btnToTop" class="to-top" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tocPopover" title="Hiện mục lục · kéo để di chuyển · nhấp đúp để đưa về mép phải" aria-label="Hiện mục lục của ghi chú (kéo để di chuyển)">📑 Mục lục</button>
+  </div>
+
+  <script src="bootstrap-css.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
