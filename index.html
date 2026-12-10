@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="app-build" content="2026-11-29.tab1">
+  <meta name="app-build" content="2026-12-06.bs1">
   <title>web_note_job</title>
   <link rel="stylesheet" href="style.css">
   <!-- Áp theme đã lưu ngay từ đầu để tránh nháy màu khi tải trang -->
@@ -249,14 +249,14 @@
                     title="Màu nền của trang HTML (áp dụng cho Xem trước và tệp .html xuất ra)">🎨 Nền ▾</button>
             <div id="bgPopover" class="bg-popover" hidden role="group" aria-label="Chọn màu nền"></div>
           </span>
-            <!-- Chèn nhanh thành phần Bootstrap (nút, thông báo, thẻ, bảng, lưới…) -->
-          <span class="bs-wrap">
-            <button id="btnBs" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="bsPopover"
-                    title="Chèn nhanh thành phần Bootstrap (nút, thông báo, thẻ, bảng, lưới…)">🅱 Bootstrap ▾</button>
-            <div id="bsPopover" class="bs-popover" hidden role="group" aria-label="Chèn thành phần Bootstrap"></div>
-          </span>
           </div>
         </div>
+          </div>
+          <!-- Nút nổi 🅱 Bootstrap: tách khỏi bảng Aa, kéo thả được như nút Aa -->
+          <div id="bsWrap" class="bs-wrap bs-fabwrap">
+            <button id="btnBs" class="float-btn bs-fab" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="bsPopover"
+                    title="Chèn nhanh thành phần Bootstrap · kéo để di chuyển · nhấp đúp để về chỗ cũ · Alt+mũi tên để nhích" aria-label="Chèn thành phần Bootstrap (kéo để di chuyển)">🅱</button>
+            <div id="bsPopover" class="bs-popover" hidden role="group" aria-label="Chèn thành phần Bootstrap"></div>
           </div>
         </div>
 
@@ -476,6 +476,24 @@
       <ul id="tocPopList" class="toc toc-pop-list"></ul>
     </div>
     <button id="btnToTop" class="to-top" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tocPopover" title="Hiện mục lục · kéo để di chuyển · nhấp đúp để đưa về mép phải" aria-label="Hiện mục lục của ghi chú (kéo để di chuyển)">📑 Mục lục</button>
+  </div>
+
+  <!-- Bàn phím ảo ⌨: nút nổi kéo thả được như nút Aa; bấm để mở bàn phím, gõ vào ô đang chọn -->
+  <div id="kbWrap" class="kb-wrap" hidden>
+    <div id="kbPanel" class="kb-panel" role="dialog" aria-label="Bàn phím ảo" hidden>
+      <div class="kb-head">
+        <div class="kb-layers" role="tablist" aria-label="Lớp phím">
+          <button type="button" class="kb-layer on" data-layer="abc" role="tab">ABC</button>
+          <button type="button" class="kb-layer" data-layer="vi" role="tab">Tiếng Việt</button>
+          <button type="button" class="kb-layer" data-layer="sym" role="tab">123 / HTML</button>
+        </div>
+        <button type="button" id="kbNative" class="kb-mini" aria-pressed="false" title="Chặn bàn phím hệ thống của thiết bị khi chạm vào ô nhập (thử nghiệm)">🚫 BP hệ thống</button>
+        <button type="button" id="kbClose" class="kb-mini" aria-label="Đóng bàn phím ảo" title="Đóng (Esc)">✕</button>
+      </div>
+      <div id="kbKeys" class="kb-keys"></div>
+      <div id="kbMsg" class="kb-msg" aria-live="polite"></div>
+    </div>
+    <button id="kbFab" class="float-btn kb-fab" type="button" aria-expanded="false" aria-controls="kbPanel" title="Bàn phím ảo · kéo để di chuyển · nhấp đúp để đưa về góc trái dưới · Alt+mũi tên để nhích" aria-label="Mở bàn phím ảo (kéo để di chuyển)">⌨</button>
   </div>
 
   <script src="bootstrap-css.js"></script>

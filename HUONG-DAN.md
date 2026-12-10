@@ -23,7 +23,7 @@ Mỗi trình duyệt/thiết bị có kho dữ liệu riêng; chuyển dữ li�
 
 ## Chức năng chính
 - Cột trái: ＋ tạo ghi chú, 🛠 Công cụ (Chọn để xóa, Thùng rác, Sao lưu, Nhập, Nhật ký), ⚙ Cấu hình, 🎨 Giao diện (16 theme), ℹ Giới thiệu; tìm kiếm, lọc chủ đề.
-- Soạn thảo: soạn bằng mã HTML; nút nổi Aa (kéo thả được; hoặc kéo bằng thanh ⠿ trên bảng; Alt+mũi tên; nhấp đúp để về góc cũ) mở nhóm nút thẻ (H1, H2, B, I, bảng, ảnh…), 🎨 Nền, Bootstrap, 🕒 Ngày (lịch chọn ngày hoàn thành).
+- Soạn thảo: soạn bằng mã HTML; nút nổi Aa (kéo thả được; hoặc kéo bằng thanh ⠿ trên bảng; Alt+mũi tên; nhấp đúp để về góc cũ) mở nhóm nút thẻ (H1, H2, B, I, bảng, ảnh…), 🎨 Nền, 🕒 Ngày (lịch chọn ngày hoàn thành).
 - Ô Mã HTML: phím **Tab** chèn 3 dấu cách (bôi đen thì thay đoạn bôi đen; Ctrl+Z hoàn tác được). Muốn rời khỏi ô bằng bàn phím: **Shift+Tab**.
 - Danh sách ghi chú bên trái: mỗi ghi chú có nút ▲ ▼ (44×28 px) để chuyển lên/xuống trong nhóm chủ đề; thứ tự được giữ và đưa vào sao lưu.
 - Nút 💾 Lưu (cạnh nhóm Xuất): mờ khi không có thay đổi, sáng khi có thay đổi chưa lưu; Ctrl+S cũng lưu.
@@ -41,3 +41,15 @@ Mỗi trình duyệt/thiết bị có kho dữ liệu riêng; chuyển dữ li�
 Sao lưu KHÔNG gồm "file lưu trữ mặc định" (quyền truy cập file gắn với máy/trình duyệt).
 Nút ▲ ▼ chỉ di chuyển trong cùng một nhóm chủ đề.
 Chỉ kiểm thử bằng Chromium giả lập; Safari/iPad chưa được thử trên thiết bị thật.
+
+## Bàn phím ảo ⌨
+- Nút tròn ⌨ nổi trên màn hình (mặc định góc trái dưới). Kéo để di chuyển (vị trí được nhớ), nhấp đúp để đưa về mặc định, Alt+mũi tên để nhích (giữ Shift nhích xa hơn).
+- Bấm ⌨ để mở/đóng bàn phím (Esc cũng đóng). Bàn phím gõ vào ô đang được chọn (ô soạn thảo, tiêu đề, ô tìm kiếm…). Nếu chưa chọn ô nào, mặc định gõ vào ô soạn thảo.
+- Ba lớp phím: ABC (⇧ một lần, bấm đúp ⇧ để khóa chữ hoa), Tiếng Việt (chữ có dấu gõ trực tiếp, không cần Telex), 123 / HTML (ký hiệu và mẫu thẻ như <p></p>, <div class="">; con trỏ tự đặt vào trong thẻ).
+- ⇥ Tab chèn 3 dấu cách; ◀ ▲ ▼ ▶ Home End di chuyển con trỏ; ⌫ giữ để xóa liên tục.
+- "🚫 BP hệ thống" (thử nghiệm): đặt inputmode="none" để thiết bị cảm ứng không bật bàn phím hệ thống khi chạm vào ô nhập. Có thể không có tác dụng trên một số trình duyệt/thiết bị.
+
+## Nút nổi 🅱 Bootstrap
+- Nhóm "Bootstrap" không còn nằm trong bảng Aa mà là nút tròn 🅱 riêng, mặc định ngay bên trái nút Aa.
+- Kéo để di chuyển (vị trí được nhớ), nhấp đúp để về chỗ cũ, Alt+mũi tên để nhích (giữ Shift nhích xa hơn).
+- Bấm 🅱 để mở menu chèn thành phần Bootstrap; menu tự canh để không tràn màn hình. Esc hoặc bấm ra ngoài để đóng.

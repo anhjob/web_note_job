@@ -8,7 +8,7 @@
 
 /* ===== Theme mặc định: Sáng ===== */
 :root {
-  --build: "2026-11-29.tab1";
+  --build: "2026-12-06.bs1";
   color-scheme: light;
 
   /* màu lõi */
@@ -979,3 +979,36 @@ body:has(#bgPopover:not([hidden]), #bsPopover:not([hidden]), #calPopover:not([hi
 .tm-edit-input { width: 100%; max-width: 320px; }
 
 .pane-hint { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); font-size: .72rem; }
+
+
+/* ---------- Bàn phím ảo ---------- */
+.kb-wrap { position: fixed; left: 10px; top: calc(100vh - 170px); z-index: 36; }
+.kb-wrap[hidden] { display: none; }
+.kb-fab { touch-action: none; }
+.kb-wrap.dragging .kb-fab { cursor: grabbing; }
+.kb-panel { position: fixed; width: min(640px, calc(100vw - 16px)); padding: 8px; background: var(--bg); color: var(--fg, inherit);
+  border: 1px solid var(--focus); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.45); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.kb-panel[hidden] { display: none; }
+.kb-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+.kb-layers { display: flex; gap: 4px; flex: 1 1 auto; }
+.kb-layer, .kb-mini, .kb-key { font: inherit; border: 1px solid var(--line); background: var(--bg-soft, transparent); color: inherit; border-radius: 6px; cursor: pointer; }
+.kb-layer, .kb-mini { padding: 4px 10px; min-height: 32px; font-size: .85rem; }
+.kb-layer.on, .kb-mini[aria-pressed="true"], .kb-key.on { background: var(--primary); color: var(--on-primary, #fff); border-color: var(--focus); }
+.kb-keys { display: flex; flex-direction: column; gap: 4px; }
+.kb-row { display: flex; gap: 4px; }
+.kb-key { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 2px; font-size: 1rem; white-space: nowrap; overflow: hidden; }
+.kb-key.w15 { flex-grow: 1.5; } .kb-key.w2 { flex-grow: 2; } .kb-key.w5 { flex-grow: 5; }
+.kb-key.fn { font-size: .85rem; }
+.kb-key.code { font-family: Consolas, monospace; font-size: .82rem; }
+.kb-key:active { filter: brightness(1.25); }
+.kb-key:focus-visible, .kb-layer:focus-visible, .kb-mini:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.kb-msg { min-height: 1.1em; margin-top: 4px; font-size: .8rem; opacity: .85; }
+
+
+/* ---------- Nút nổi Bootstrap (tách khỏi bảng Aa) ---------- */
+.bs-fabwrap { position: absolute; top: 8px; right: 64px; pointer-events: auto; display: block; }
+.bs-fabwrap.moved { position: fixed; right: auto; z-index: 40; }
+.bs-fabwrap.dragging .bs-fab { cursor: grabbing; }
+.bs-fab { font-size: 1.15rem; }
+.bs-fab:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.bs-fabwrap .bs-popover { position: fixed; top: 0; left: 0; z-index: 41; }
