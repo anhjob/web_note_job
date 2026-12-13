@@ -10,7 +10,7 @@
   'use strict';
 
   /* Phát hiện các tệp (index.html, style.css, bootstrap-css.js, app.js) không cùng phiên bản. */
-  var APP_BUILD = '2026-12-06.bs1';
+  var APP_BUILD = '2026-12-13.sched3';
   (function checkBuild() {
     try {
       var m = document.querySelector('meta[name="app-build"]');
@@ -114,6 +114,13 @@
       typeof o.title === 'string' && typeof o.content === 'string';
   }
 
+  // Ghi chú cũ thiếu ngày tạo: lấy từ mã ghi chú (mã sinh bằng uid() = thời điểm tạo theo giờ máy, hệ cơ số 36), không có thì dùng ngày sửa cuối, cuối cùng mới là hiện tại
+  function createdFromId(id, updated, now) {
+    var m = /^([0-9a-z]{8})[0-9a-z]{6}$/.exec(String(id || ''));
+    if (m) { var t = parseInt(m[1], 36); if (t > 946684800000 && t <= now + 86400000) return t; }
+    return typeof updated === 'number' && updated > 0 ? updated : now;
+  }
+
   function normalize(o) {
     var now = Date.now();
     var r = {
@@ -124,7 +131,7 @@
       bg: typeof o.bg === 'string' ? o.bg : '', // mã mẫu nền của trang HTML ('' = theo giao diện)
       trashed: typeof o.trashed === 'number' && o.trashed > 0 ? o.trashed : 0, // thời điểm chuyển vào thùng rác (0 = chưa xóa)
       bs: o.bs === true, // true: dùng Bootstrap cho ghi chú này (xem trước + tệp xuất)
-      created: typeof o.created === 'number' ? o.created : now,
+      created: typeof o.created === 'number' && o.created > 0 ? o.created : createdFromId(o.id, o.updated, now),
       updated: typeof o.updated === 'number' ? o.updated : now
     };
     // ord (số, tùy chọn): thứ tự do người dùng sắp xếp tay trong nhóm chủ đề; thiếu = chưa sắp xếp tay
@@ -203,6 +210,8 @@
     return el.content.value;
   }
 
+  var syncAnnotate = null;  // gán ở module đồng bộ vị trí Mã HTML ↔ Xem trước
+
   function renderPreview() {
     var note = getCurrent();
     el.preview.innerHTML = note ? sanitize(editorHtml()) : '';
@@ -229,6 +238,7 @@
       el.toc.appendChild(li);
     });
     el.tocWrap.hidden = items.length === 0;
+    if (syncAnnotate) syncAnnotate();
   }
 
   // Nút nổi "📑 Mục lục" (góc phải dưới tab Xem trước): bấm để hiện danh sách mục lục của ghi chú,
@@ -2091,7 +2101,7 @@
         var c = sp.cloneNode(true);
         c.querySelectorAll('time').forEach(function (x) { x.remove(); });
         var text = c.textContent.replace(/\s+/g, ' ').trim();
-        list.push({ noteId: n.id, k: k, done: sp.getAttribute('data-done') === '1', text: text || '(không có chữ)', date: d, title: titleOf(head), topic: topicOf(head), created: n.created || 0, updated: n.updated || 0 });
+        list.push({ noteId: n.id, k: k, memo: sp.getAttribute('data-note') || '', done: sp.getAttribute('data-done') === '1', text: text || '(không có chữ)', date: d, title: titleOf(head), topic: topicOf(head), created: n.created || 0, updated: n.updated || 0 });
       });
     });
     list.sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : (y.updated - x.updated); });
@@ -2186,7 +2196,197 @@
   var badgeTimer = null;
   function refreshSchedBadgeSoon() { clearTimeout(badgeTimer); badgeTimer = setTimeout(refreshSchedBadge, 350); }
 
+
+
+  /* ----- Ghi chú ngắn của từng công việc (lưu trong thuộc tính data-note của <span class="task">) ----- */
+  var schedSel = new Set();      // các công việc đang được chọn: 'noteId:k'
+  function escAttr(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;'); }
+  function setTaskNote(noteId, k, text) {
+    var n = notes.find(function (x) { return x.id === noteId; });
+    if (!n) return false;
+    var cur = noteId === currentId, src = cur ? el.content.value : n.content, i = -1, hit = false;
+    var out = String(src).replace(/<span\s+class="task"([^>]*)>/g, function (m, attrs) {
+      i++;
+      if (i !== k) return m;
+      hit = true;
+      return '<span class="task"' + attrs.replace(/\s*data-note="[^"]*"/, '') + (text ? ' data-note="' + escAttr(text) + '"' : '') + '>';
+    });
+    if (!hit) return false;
+    var before = { content: n.content, updated: n.updated };
+    if (cur) el.content.value = out; else { n.content = out; n.updated = Date.now(); }
+    var chk = collectTasks().filter(function (t) { return t.noteId === noteId && t.k === k; })[0];
+    if (!chk || chk.memo !== text) {                                  // không khớp: hoàn tác, không làm hỏng ghi chú
+      if (cur) el.content.value = src; else { n.content = before.content; n.updated = before.updated; }
+      return false;
+    }
+    if (cur) { renderPreview(); markChanged(); }
+    else if (!persist()) { n.content = before.content; n.updated = before.updated; return false; }
+    else renderList();
+    return true;
+  }
+
+  /* ----- Chọn và xóa nhiều công việc ----- */
+  // Bỏ đánh dấu công việc: <span class="task">chữ <time>…</time></span> → chữ (chữ được giữ lại, ngày và ghi chú ngắn bị bỏ)
+  function unwrapTasks(src, ks) {
+    var re = /<span\s+class="task"[^>]*>/g, m, i = -1, starts = [];
+    while ((m = re.exec(src)) !== null) { i++; if (ks.has(i)) starts.push(m.index); }
+    var out = src, removed = 0;
+    for (var q = starts.length - 1; q >= 0; q--) {            // từ cuối về đầu để vị trí phía trước không bị lệch
+      var st = starts[q], tag = /^<span\s+class="task"[^>]*>/.exec(out.slice(st));
+      if (!tag) continue;
+      var from = st + tag[0].length, sp = /<span\b[^>]*>|<\/span\s*>/gi, depth = 1, mm, close = -1, closeLen = 0;
+      sp.lastIndex = from;
+      while ((mm = sp.exec(out)) !== null) {
+        if (mm[0].charAt(1) === '/') { depth--; if (!depth) { close = mm.index; closeLen = mm[0].length; break; } }
+        else if (!/\/\s*>$/.test(mm[0])) depth++;
+      }
+      if (close < 0) continue;
+      var inner = out.slice(from, close).replace(/[ \t]*<time\b[^>]*>[\s\S]*?<\/time>/gi, '');
+      out = out.slice(0, st) + inner + out.slice(close + closeLen);
+      removed++;
+    }
+    return { text: out, removed: removed };
+  }
+  function deleteSelectedTasks() {
+    var keys = Array.from(schedSel);
+    if (!keys.length) return;
+    var byNote = {};
+    keys.forEach(function (k) { var p = k.split(':'); (byNote[p[0]] = byNote[p[0]] || new Set()).add(+p[1]); });
+    if (!confirm('Xóa ' + keys.length + ' công việc đã chọn khỏi Lịch làm việc?\n\nChữ trong ghi chú được giữ lại; chỉ bỏ ngày hạn, trạng thái hoàn thành và ghi chú ngắn của công việc. Thao tác này không thể hoàn tác (nên Sao lưu JSON trước nếu cần).')) return;
+    var before = collectTasks().length, plan = [], total = 0;
+    Object.keys(byNote).forEach(function (id) {
+      var n = notes.find(function (x) { return x.id === id; });
+      if (!n) return;
+      var cur = id === currentId, src = cur ? el.content.value : n.content, r = unwrapTasks(src, byNote[id]);
+      if (r.removed) { plan.push({ n: n, cur: cur, src: src, out: r.text, content: n.content, updated: n.updated }); total += r.removed; }
+    });
+    plan.forEach(function (p) { if (p.cur) el.content.value = p.out; else { p.n.content = p.out; p.n.updated = Date.now(); } });
+    function revert() { plan.forEach(function (p) { if (p.cur) el.content.value = p.src; else { p.n.content = p.content; p.n.updated = p.updated; } }); }
+    if (collectTasks().length !== before - total || total !== keys.length) { revert(); setStatus('Không xóa được: không khớp đúng các đoạn công việc trong ghi chú (có thể đã bị sửa tay). Dữ liệu được giữ nguyên.'); return; }
+    var curPlan = plan.filter(function (p) { return p.cur; })[0];
+    if (curPlan) { renderPreview(); markChanged(); clearTimeout(saveTimer); saveTimer = null; saveCurrent(); if (dirty) { revert(); renderPreview(); setStatus('Không lưu được thay đổi (bộ nhớ trình duyệt đầy hoặc bị chặn).'); return; } }
+    if (plan.some(function (p) { return !p.cur; })) {
+      if (!persist()) { revert(); if (curPlan) renderPreview(); setStatus('Không lưu được thay đổi (bộ nhớ trình duyệt đầy hoặc bị chặn).'); return; }
+      renderList();
+    }
+    schedSel.clear();
+    logEvent('xoa', 'Xóa ' + total + ' công việc khỏi Lịch làm việc', 'xoa-viec-' + Date.now());
+    setStatus('Đã xóa ' + total + ' công việc khỏi Lịch làm việc.');
+    renderSchedule();
+  }
+  function updateSchedSel(items) {
+    var n = schedSel.size, all = el.schedBody.querySelectorAll('.c-sel input'), sa = document.getElementById('schedSelAll');
+    var btn = document.getElementById('schedDelete');
+    btn.disabled = n === 0;
+    document.getElementById('schedSelCount').textContent = n ? '(' + n + ')' : '';
+    sa.checked = items.length > 0 && n >= items.length;
+    sa.indeterminate = n > 0 && n < items.length;
+    sa.disabled = items.length === 0;
+  }
+  document.getElementById('schedDelete').addEventListener('click', deleteSelectedTasks);
+  document.getElementById('schedSelAll').addEventListener('change', function () {
+    var on = this.checked;
+    schedSel.clear();
+    if (on) collectTasks().forEach(function (t) { schedSel.add(t.noteId + ':' + t.k); });
+    renderSchedule();
+  });
+
+  // Ô "Ghi chú": tên ghi chú (bấm để mở) + chủ đề, kèm nút ✏ để sửa ngay tại ô
+  function fillNoteCell(td, it) {
+    td.textContent = '';
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'sched-link';
+    b.textContent = it.title;
+    b.title = 'Mở ghi chú này';
+    b.addEventListener('click', function () { setView('notes'); openNote(it.noteId); });
+    var sub = document.createElement('div');
+    sub.className = 'sched-topic';
+    sub.textContent = 'Chủ đề: ' + it.topic;
+    var ed = document.createElement('button');
+    ed.type = 'button'; ed.className = 'sched-edit'; ed.textContent = '✏';
+    ed.title = 'Sửa tên ghi chú và chủ đề'; ed.setAttribute('aria-label', 'Sửa ghi chú: ' + it.title);
+    ed.addEventListener('click', function () { editNoteCell(td, it); });
+    td.appendChild(b); td.appendChild(sub);
+    if (it.memo) {
+      var mm = document.createElement('div'); mm.className = 'sched-memo'; mm.textContent = it.memo;   // textContent: không bị coi là HTML
+      mm.title = 'Bấm để sửa ghi chú ngắn'; mm.addEventListener('click', function () { editNoteCell(td, it, true); });
+      td.appendChild(mm);
+    } else {
+      var ad = document.createElement('button'); ad.type = 'button'; ad.className = 'sched-memo-add'; ad.textContent = '＋ ghi chú ngắn';
+      ad.addEventListener('click', function () { editNoteCell(td, it, true); });
+      td.appendChild(ad);
+    }
+    td.appendChild(ed);
+  }
+  function editNoteCell(td, it, focusMemo) {
+    var n = notes.find(function (x) { return x.id === it.noteId; });
+    if (!n) return;
+    var cur = n.id === currentId;
+    var t0 = cur ? el.titleInput.value : (n.title || ''), p0 = cur ? el.topicInput.value.trim() : (n.topic || '').trim();
+    td.textContent = '';
+    var f = document.createElement('div'); f.className = 'sched-note-form';
+    function field(lab, val, list) {
+      var l = document.createElement('label'); l.textContent = lab;
+      var i = document.createElement('input'); i.type = 'text'; i.value = val; i.maxLength = 200;
+      if (list) i.setAttribute('list', list);
+      l.appendChild(i); f.appendChild(l); return i;
+    }
+    var it1 = field('Tên ghi chú', t0), dl = document.createElement('datalist'); dl.id = 'schedTopicList';
+    live().map(function (x) { return (x.topic || '').trim(); }).filter(function (x, i2, ar) { return x && ar.indexOf(x) === i2; }).sort().forEach(function (tp) {
+      var o = document.createElement('option'); o.value = tp; dl.appendChild(o);
+    });
+    var it2 = field('Chủ đề (để trống = ' + NO_TOPIC + ')', p0, 'schedTopicList');
+    var ml = document.createElement('label'); ml.textContent = 'Ghi chú ngắn của công việc này';
+    var mt = document.createElement('textarea'); mt.value = it.memo || ''; mt.maxLength = 1000; mt.rows = 4; mt.placeholder = 'Nhập ghi chú ngắn… (Enter = xuống dòng)';
+    ml.appendChild(mt); f.appendChild(ml);
+    var hint = document.createElement('div'); hint.className = 'kbd-hint'; hint.textContent = 'Enter: xuống dòng · Ctrl+Enter: lưu · Esc: hủy'; f.appendChild(hint);
+    var acts = document.createElement('div'); acts.className = 'acts';
+    var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn primary'; ok.textContent = '✔ Lưu';
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'btn'; no.textContent = '✕ Hủy';
+    acts.appendChild(ok); acts.appendChild(no); f.appendChild(acts); f.appendChild(dl);
+    td.appendChild(f);
+    if (focusMemo) { mt.focus(); mt.setSelectionRange(mt.value.length, mt.value.length); } else { it1.focus(); it1.select(); }
+    function cancel() { fillNoteCell(td, it); }
+    function save() {
+      var nt = it1.value.trim(), np = it2.value.trim(), nm = mt.value.replace(/\r\n?/g, '\n').replace(/\s+$/, '');
+      var metaChanged = !(nt === t0.trim() && np === p0), memoChanged = nm !== (it.memo || '');
+      if (!metaChanged && !memoChanged) { cancel(); return; }
+      if (memoChanged && !setTaskNote(it.noteId, it.k, nm)) { setStatus('Không lưu được ghi chú ngắn: không tìm thấy đúng đoạn công việc trong ghi chú (có thể đã bị sửa tay).'); return; }
+      if (metaChanged) {
+        if (!applyNoteMeta(it.noteId, nt, np)) { setStatus('Không lưu được thay đổi ghi chú (bộ nhớ trình duyệt đầy hoặc bị chặn).'); return; }
+      } else if (it.noteId === currentId) { clearTimeout(saveTimer); saveTimer = null; saveCurrent(); }
+      setStatus('Đã cập nhật ghi chú "' + (nt || '(Không tiêu đề)') + '"');
+      renderSchedule();
+    }
+    ok.addEventListener('click', save); no.addEventListener('click', cancel);
+    f.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey || ev.target !== mt)) { ev.preventDefault(); save(); }   // trong ô ghi chú ngắn: Enter = xuống dòng
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cancel(); }
+    });
+  }
+  // Ghi tên + chủ đề mới vào ghi chú (ghi chú đang mở: đi qua ô nhập và lưu như bình thường)
+  function applyNoteMeta(noteId, title, topic) {
+    var n = notes.find(function (x) { return x.id === noteId; });
+    if (!n) return false;
+    if (noteId === currentId) {
+      var ot = el.titleInput.value, op = el.topicInput.value;
+      el.titleInput.value = title; el.topicInput.value = topic;
+      clearTimeout(saveTimer); saveTimer = null;
+      saveCurrent();
+      if (dirty) { el.titleInput.value = ot; el.topicInput.value = op; return false; }
+      return true;
+    }
+    var before = { title: n.title, topic: n.topic, updated: n.updated };
+    n.title = title; n.topic = topic; n.updated = Date.now();
+    if (!persist()) { n.title = before.title; n.topic = before.topic; n.updated = before.updated; return false; }
+    logEvent('luu', 'Sửa tên/chủ đề ghi chú "' + titleOf(n) + '" (từ Lịch làm việc)', 'luu-' + n.id);
+    refreshTopics(); renderList();
+    return true;
+  }
+
+  var schedColsApply = null;   // gán ở module đổi độ rộng cột
   function renderSchedule() {
+    if (schedColsApply) schedColsApply();
     var items = sortTasks(collectTasks());
     var dueToday = todayIso(), dueLimit = dueLimitIso();
     el.schedBody.innerHTML = '';
@@ -2195,12 +2395,21 @@
     el.schedCount.textContent = items.length ? items.length + ' công việc · ' + nd + ' đã hoàn thành' : '';
     renderSortHeader();
     refreshSchedBadge();
+    var valid = new Set(items.map(function (t) { return t.noteId + ':' + t.k; }));
+    schedSel.forEach(function (k) { if (!valid.has(k)) schedSel.delete(k); });   // bỏ chọn những việc không còn tồn tại
     items.forEach(function (it, i) {
       var tr = document.createElement('tr');
       var due = dueState(it, dueToday, dueLimit);
       if (it.done) tr.className = 'sched-done';
       else if (due) tr.className = 'sched-' + due;
       function cell(cls, text) { var td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text; tr.appendChild(td); return td; }
+      var key = it.noteId + ':' + it.k;
+      var tdSel = document.createElement('td'); tdSel.className = 'c-sel';
+      var sc = document.createElement('input'); sc.type = 'checkbox'; sc.className = 'sched-cb'; sc.checked = schedSel.has(key);
+      sc.setAttribute('aria-label', 'Chọn công việc: ' + it.text);
+      sc.addEventListener('change', function () { if (sc.checked) schedSel.add(key); else schedSel.delete(key); tr.classList.toggle('sched-row-sel', sc.checked); updateSchedSel(items); });
+      tdSel.appendChild(sc); tr.appendChild(tdSel);
+      if (schedSel.has(key)) tr.classList.add('sched-row-sel');
       cell('c-no', String(i + 1));
       var tdText = document.createElement('td');
       tdText.className = 'c-text';
@@ -2230,20 +2439,14 @@
       tdDone.appendChild(cb);
       tr.appendChild(tdDone);
       var td = document.createElement('td');
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'sched-link';
-      b.textContent = it.title;
-      b.title = 'Mở ghi chú này';
-      b.addEventListener('click', function () { setView('notes'); openNote(it.noteId); });
-      var sub = document.createElement('div');
-      sub.className = 'sched-topic';
-      sub.textContent = 'Chủ đề: ' + it.topic;
-      td.appendChild(b); td.appendChild(sub);
+      td.className = 'sched-note-cell';
+      fillNoteCell(td, it);
       tr.appendChild(td);
       var tdN = cell('c-ndate', it.created ? fmtDay(it.created) : '');
-      if (it.created) tdN.title = 'Tạo lúc ' + fmtDate(it.created);
+      if (it.created) tdN.title = 'Tạo lúc ' + (function (d) { return z2(d.getHours()) + ':' + z2(d.getMinutes()) + ':' + z2(d.getSeconds()); })(new Date(it.created)) + ' ' + fmtDay(it.created);
       el.schedBody.appendChild(tr);
     });
+    updateSchedSel(items);
   }
 
   document.getElementById('schedHead').addEventListener('click', function (ev) {
@@ -3946,6 +4149,191 @@
     wrap.hidden = false;
     applyPos();
     render();
+  })();
+
+  /* ---------- Đồng bộ vị trí: Mã HTML ↔ Xem trước ----------
+     Quét các thẻ mở/đóng trong mã nguồn để biết mỗi phần tử của Xem trước nằm ở đoạn [s, e) nào của mã.
+     Ghép theo thứ tự xuất hiện (bỏ qua thẻ bị lọc như script/style/form và thẻ do trình duyệt tự thêm như tbody). */
+  (function () {
+    var KEY = 'ghichu-html.syncView';
+    var VOID = { area: 1, base: 1, br: 1, col: 1, embed: 1, hr: 1, img: 1, input: 1, link: 1, meta: 1, param: 1, source: 1, track: 1, wbr: 1 };
+    var DROP = { script: 1, style: 1, iframe: 1, frame: 1, frameset: 1, object: 1, embed: 1, noscript: 1, template: 1, form: 1 };   // sanitize() xóa cả nội dung
+    var IGNORE = { html: 1, head: 1, body: 1, title: 1, meta: 1, link: 1, base: 1 };
+    var map = [], on = true, lock = false, lockTimer = null, curNode = null, timer = null;
+    try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { on = true; }
+    var btn = document.getElementById('btnSync');
+
+    function scan(src) {
+      var re = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g, m, items = [], stack = [];
+      while ((m = re.exec(src))) {
+        if (m[0].charAt(1) === '!' || !m[2]) continue;
+        var name = m[2].toLowerCase(), end = m.index + m[0].length;
+        if (!m[1]) {
+          if (DROP[name]) {   // nhảy qua đến thẻ đóng tương ứng
+            var cm = new RegExp('</' + name + '\\s*>', 'ig'); cm.lastIndex = end;
+            var c = cm.exec(src); re.lastIndex = c ? c.index + c[0].length : src.length;
+            continue;
+          }
+          if (IGNORE[name]) continue;
+          var it = { name: name, s: m.index, tagEnd: end, e: src.length };
+          items.push(it);
+          if (!VOID[name] && !/\/\s*$/.test(m[3])) stack.push(it); else it.e = end;
+        } else {
+          for (var k = stack.length - 1; k >= 0; k--) {
+            if (stack[k].name === name) {
+              for (var q = stack.length - 1; q > k; q--) stack[q].e = m.index;   // phần tử chưa đóng bị đóng ngầm
+              stack[k].e = end; stack.length = k; break;
+            }
+          }
+        }
+      }
+      return items;
+    }
+
+    syncAnnotate = function () {
+      map = [];
+      if (!getCurrent()) return;
+      var items = scan(el.content.value), nodes = el.preview.querySelectorAll('*'), j = 0;
+      items.forEach(function (it) {
+        for (var k = j; k < Math.min(nodes.length, j + 3); k++) {
+          if (nodes[k].tagName.toLowerCase() === it.name) { map.push({ node: nodes[k], s: it.s, e: it.e, tagEnd: it.tagEnd }); j = k + 1; return; }
+        }
+      });
+      curNode = null;
+    };
+
+    function visible(n) { return n && n.offsetParent !== null; }
+    function ready() { return on && visible(el.content) && visible(el.preview) && map.length; }
+    function setLock() { lock = true; clearTimeout(lockTimer); lockTimer = setTimeout(function () { lock = false; }, 250); }
+
+    /* --- Mã HTML → Xem trước --- */
+    function codeToPreview() {
+      if (lock || !ready()) return;
+      var pos = el.content.selectionStart, best = null;
+      for (var i = 0; i < map.length; i++) { var m = map[i]; if (m.s <= pos && pos < m.e) best = m; else if (m.s > pos) break; }
+      if (!best) return;
+      var n = best.node;
+      if (curNode !== n) { if (curNode) curNode.classList.remove('sync-cur'); n.classList.add('sync-cur'); curNode = n; }
+      var sc = el.previewScroll, sr = sc.getBoundingClientRect(), r = n.getBoundingClientRect(), pad = 24;
+      if (r.top < sr.top + pad || r.bottom > sr.bottom - pad) {
+        var d = r.top - sr.top - (r.height > sc.clientHeight - 2 * pad ? pad : (sc.clientHeight - r.height) / 3);
+        sc.scrollTop += d;
+      }
+    }
+    function codeToPreviewSoon() { clearTimeout(timer); timer = setTimeout(codeToPreview, 60); }
+
+    /* --- vị trí dọc của con trỏ trong textarea (đo bằng một khung gương) --- */
+    function caretTop(ta, pos) {
+      var cs = getComputedStyle(ta), d = document.createElement('div');
+      ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'tabSize', 'whiteSpace', 'wordBreak', 'overflowWrap', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderLeftWidth', 'borderRightWidth', 'boxSizing'].forEach(function (p) { d.style[p] = cs[p]; });
+      d.style.position = 'absolute'; d.style.visibility = 'hidden'; d.style.top = '0'; d.style.left = '-9999px'; d.style.width = ta.clientWidth + 'px'; d.style.boxSizing = 'border-box';
+      if (cs.whiteSpace === 'normal') d.style.whiteSpace = 'pre-wrap';
+      d.textContent = ta.value.slice(0, pos);
+      var s = document.createElement('span'); s.textContent = '​'; d.appendChild(s);
+      document.body.appendChild(d);
+      var top = s.offsetTop, lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4;
+      document.body.removeChild(d);
+      return { top: top, h: lh };
+    }
+
+    /* --- Xem trước → Mã HTML --- */
+    function previewToCode(ev) {
+      if (!ready() || !ev.target.closest) return;
+      var t = ev.target, hit = null;
+      while (t && t !== el.preview) {
+        for (var i = 0; i < map.length; i++) if (map[i].node === t) { hit = map[i]; break; }
+        if (hit) break; t = t.parentNode;
+      }
+      if (!hit) return;
+      var src = el.content.value, a = hit.s, b = hit.tagEnd;
+      // Bấm vào chữ: cố gắng tìm đúng đoạn chữ đó trong mã (bỏ qua nếu không khớp, ví dụ có &nbsp;)
+      var sel = window.getSelection();
+      if (sel && sel.isCollapsed && sel.anchorNode && sel.anchorNode.nodeType === 3) {
+        var tx = sel.anchorNode.nodeValue, o = sel.anchorOffset, from = Math.max(0, o - 6), frag = tx.slice(from, o + 6);
+        if (frag.trim().length >= 3) {
+          var at = src.indexOf(frag, hit.tagEnd);
+          if (at >= 0 && at < hit.e) { a = at + (o - from); b = a; }
+        }
+      }
+      setLock(); el.content.setSelectionRange(a, b);
+      if (curNode !== hit.node) { if (curNode) curNode.classList.remove('sync-cur'); hit.node.classList.add('sync-cur'); curNode = hit.node; }
+      var ta = el.content, ct = caretTop(ta, a);
+      if (ct.top < ta.scrollTop + ct.h || ct.top > ta.scrollTop + ta.clientHeight - 2 * ct.h) ta.scrollTop = Math.max(0, ct.top - ta.clientHeight / 3);
+    }
+
+    el.content.addEventListener('keyup', codeToPreviewSoon);
+    el.content.addEventListener('click', codeToPreviewSoon);
+    el.content.addEventListener('input', codeToPreviewSoon);
+    document.addEventListener('selectionchange', function () { if (document.activeElement === el.content) codeToPreviewSoon(); });
+    el.preview.addEventListener('click', previewToCode);
+
+    function paint() {
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (!on && curNode) { curNode.classList.remove('sync-cur'); curNode = null; }
+    }
+    btn.addEventListener('click', function () {
+      on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* bỏ qua */ } paint(); if (on) codeToPreviewSoon();
+    });
+    paint(); syncAnnotate();
+  })();
+
+
+  /* ---------- Lịch làm việc: kéo chuột đổi độ rộng cột ---------- */
+  (function () {
+    var KEY = 'ghichu-html.schedCols';
+    var DEF = { no: 56, text: 240, date: 130, done: 110, note: 210 };     // cột "Ngày ghi chú" (cuối) tự giãn phần còn lại
+    var MIN = 44, LAST_MIN = 120, widths = {};
+    var table = document.getElementById('schedTable'), colgroup = document.getElementById('schedCols'), head = document.getElementById('schedHead');
+    if (!table || !colgroup || !head) return;
+    try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv && typeof sv === 'object') Object.keys(DEF).forEach(function (k) { if (isFinite(sv[k]) && sv[k] >= MIN && sv[k] < 3000) widths[k] = Math.round(sv[k]); }); } catch (e) { widths = {}; }
+    function w(k) { return widths[k] || DEF[k]; }
+    function apply() {
+      var sum = 0, last = null;
+      Array.prototype.forEach.call(colgroup.children, function (c) {
+        var k = c.getAttribute('data-col');
+        if (DEF[k]) { c.style.width = w(k) + 'px'; sum += w(k); } else if (k === 'sel') { c.style.width = '44px'; sum += 44; } else last = c;
+      });
+      var box = table.parentElement ? table.parentElement.clientWidth : 0;
+      var lw = Math.max(LAST_MIN, box - sum - 2);                 // cột cuối lấp phần còn trống của khung
+      if (last) last.style.width = lw + 'px';
+      table.style.width = (sum + lw) + 'px';
+    }
+    schedColsApply = apply;
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(widths)); } catch (e) { /* chỉ áp dụng tạm thời */ } }
+    function rm() { try { localStorage.removeItem(KEY); } catch (e) { /* bỏ qua */ } }
+    Array.prototype.forEach.call(head.children, function (th, i) {
+      var k = colgroup.children[i] && colgroup.children[i].getAttribute('data-col');
+      if (!k || !DEF[k]) return;                       // cột cuối không có tay nắm (tự giãn)
+      var g = document.createElement('span');
+      g.className = 'col-grip'; g.tabIndex = 0; g.setAttribute('role', 'separator'); g.setAttribute('aria-orientation', 'vertical');
+      g.setAttribute('aria-label', 'Kéo để đổi độ rộng cột ' + th.textContent.replace(/[▲▼↑↓]/g, '').trim() + ' (mũi tên trái/phải; nhấp đúp để về mặc định)');
+      g.title = 'Kéo để đổi độ rộng cột · nhấp đúp: về mặc định';
+      th.appendChild(g);
+      var d = null;
+      g.addEventListener('pointerdown', function (e) {
+        if (e.button) return;
+        d = { id: e.pointerId, x: e.clientX, w0: th.getBoundingClientRect().width };
+        try { g.setPointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
+        g.classList.add('active'); document.body.classList.add('col-resizing'); e.preventDefault();
+      });
+      g.addEventListener('pointermove', function (e) {
+        if (!d || e.pointerId !== d.id) return;
+        widths[k] = Math.max(MIN, Math.min(2000, Math.round(d.w0 + e.clientX - d.x))); apply();
+      });
+      function end(e) {
+        if (!d || (e && e.pointerId !== d.id)) return;
+        d = null; g.classList.remove('active'); document.body.classList.remove('col-resizing'); save();
+      }
+      g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+      g.addEventListener('dblclick', function () { delete widths[k]; apply(); if (Object.keys(widths).length) save(); else rm(); });
+      g.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        widths[k] = Math.max(MIN, Math.min(2000, w(k) + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 40 : 10))); apply(); save();
+      });
+    });
+    window.addEventListener('resize', apply);
+    apply();
   })();
 
   /* ---------- Khởi động ---------- */

@@ -53,3 +53,22 @@ Chỉ kiểm thử bằng Chromium giả lập; Safari/iPad chưa được thử
 - Nhóm "Bootstrap" không còn nằm trong bảng Aa mà là nút tròn 🅱 riêng, mặc định ngay bên trái nút Aa.
 - Kéo để di chuyển (vị trí được nhớ), nhấp đúp để về chỗ cũ, Alt+mũi tên để nhích (giữ Shift nhích xa hơn).
 - Bấm 🅱 để mở menu chèn thành phần Bootstrap; menu tự canh để không tràn màn hình. Esc hoặc bấm ra ngoài để đóng.
+
+## Đồng bộ vị trí Mã HTML ↔ Xem trước
+- Nút "🔗 Đồng bộ vị trí" cạnh tiêu đề "Xem trước" (bật mặc định, trạng thái được nhớ).
+- Mã HTML → Xem trước: di chuyển con trỏ (phím mũi tên, bấm chuột, gõ chữ) thì Xem trước tự cuộn tới phần tử tương ứng và viền nét đứt phần tử đó.
+- Xem trước → Mã HTML: bấm vào một đoạn trong Xem trước thì con trỏ bên Mã HTML nhảy tới đúng đoạn đó (bấm vào chữ thì tới đúng chỗ chữ; nếu không khớp thì chọn thẻ mở của phần tử) và khung mã tự cuộn tới.
+- Giới hạn: ghép theo thứ tự thẻ nên có thể lệch khi mã có thẻ lồng sai chuẩn; bấm vào chữ có ký tự đặc biệt (&nbsp;, &amp;…) chỉ nhảy tới thẻ chứa nó; thẻ script/style/form không hiển thị nên không có vị trí tương ứng.
+
+## Lịch làm việc: đổi độ rộng cột và sửa cột Ghi chú
+- Kéo thanh dọc ở mép phải tiêu đề mỗi cột (No., Nội dung, Ngày hoàn thành, Đã hoàn thành, Ghi chú) để đổi độ rộng; nhấp đúp thanh đó để về mặc định; hoặc bấm vào thanh rồi dùng mũi tên trái/phải (giữ Shift nhích 40px). Độ rộng được nhớ. Cột "Ngày ghi chú" tự giãn phần còn lại. Bảng quá rộng thì cuộn ngang.
+- Cột Ghi chú: bấm nút ✏ để sửa Tên ghi chú và Chủ đề ngay tại ô. Enter hoặc "✔ Lưu" để lưu, Esc hoặc "✕ Hủy" để bỏ. Thay đổi được ghi thẳng vào ghi chú (nên các công việc khác của cùng ghi chú, danh sách bên trái và tab Quản lý chủ đề cũng đổi theo).
+
+## Lịch làm việc: ghi chú ngắn cho từng công việc và xóa nhiều công việc
+- Cột Ghi chú: bên dưới tên ghi chú và chủ đề có ô ghi chú ngắn của riêng từng công việc. Bấm "＋ ghi chú ngắn" (hoặc bấm vào ghi chú đã có, hoặc nút ✏) để sửa. Trong ô này **Enter = xuống dòng**; Ctrl+Enter hoặc "✔ Lưu" để lưu; Esc hoặc "✕ Hủy" để bỏ. Để trống rồi lưu = xóa ghi chú ngắn. Tối đa 1000 ký tự.
+- Ghi chú ngắn được lưu trong chính ghi chú (thuộc tính data-note của đoạn <span class="task">), nên đi cùng ghi chú khi Sao lưu / Nhập và tệp lưu trữ.
+- Cột đầu tiên là ô chọn; ô trên tiêu đề chọn / bỏ chọn tất cả. Nút "🗑 Xóa đã chọn (n)" bỏ các công việc đã chọn khỏi Lịch làm việc: chữ trong ghi chú được giữ lại, chỉ bỏ ngày hạn, trạng thái hoàn thành và ghi chú ngắn. Có hộp xác nhận; không hoàn tác được nên nên Sao lưu JSON trước nếu cần.
+
+## Lịch làm việc: cột Ngày ghi chú
+- Hiển thị ngày tạo ghi chú theo đồng hồ hệ thống của máy đang dùng, định dạng dd/mm/yyyy (di chuột vào ô để xem cả giờ). Ngày tạo được ghi một lần khi tạo ghi chú và không đổi khi sửa.
+- Ghi chú cũ thiếu ngày tạo: lấy từ mã ghi chú (mã sinh theo giờ máy lúc tạo); nếu không có thì dùng ngày sửa cuối.

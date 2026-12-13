@@ -8,7 +8,7 @@
 
 /* ===== Theme mặc định: Sáng ===== */
 :root {
-  --build: "2026-12-06.bs1";
+  --build: "2026-12-13.sched3";
   color-scheme: light;
 
   /* màu lõi */
@@ -1012,3 +1012,43 @@ body:has(#bgPopover:not([hidden]), #bsPopover:not([hidden]), #calPopover:not([hi
 .bs-fab { font-size: 1.15rem; }
 .bs-fab:disabled { opacity: .45; cursor: not-allowed; filter: none; }
 .bs-fabwrap .bs-popover { position: fixed; top: 0; left: 0; z-index: 41; }
+
+
+/* ---------- Đồng bộ vị trí Mã HTML ↔ Xem trước ---------- */
+.pane-title-row { display: flex; align-items: center; gap: 8px; }
+.sync-toggle { margin-left: 4px; font: inherit; font-size: .72rem; text-transform: none; letter-spacing: 0; padding: 2px 10px; min-height: 26px;
+  border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+.sync-toggle[aria-pressed="true"] { background: var(--primary); color: var(--on-primary, #fff); border-color: var(--focus); }
+.preview .sync-cur { outline: 2px dashed var(--focus); outline-offset: 2px; border-radius: 2px; }
+
+
+/* ---------- Lịch làm việc: kéo chuột đổi độ rộng cột + sửa cột Ghi chú ---------- */
+.sched-resizable { table-layout: fixed; }
+.sched-resizable th { overflow: visible; white-space: normal; padding-right: 16px; }
+.sched-resizable td.c-date, .sched-resizable td.c-ndate, .sched-resizable td.c-no { overflow: hidden; text-overflow: ellipsis; }
+.sched-resizable td { overflow-wrap: anywhere; }
+.sched-resizable th .sort-btn { max-width: 100%; white-space: normal; text-align: inherit; overflow-wrap: anywhere; }
+.col-grip { position: absolute; top: 0; right: 0; width: 11px; height: 100%; cursor: col-resize; z-index: 3; touch-action: none; user-select: none; -webkit-user-select: none; }
+.col-grip::after { content: ""; position: absolute; top: 20%; bottom: 20%; left: 5px; width: 1px; background: var(--muted); opacity: .55; }
+.col-grip:hover::after, .col-grip:focus-visible::after, .col-grip.active::after { width: 3px; left: 4px; background: var(--primary); opacity: 1; border-radius: 2px; }
+.col-grip:focus-visible { outline: none; }
+body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none !important; }
+.sched-note-cell { position: relative; padding-right: 36px; }
+.sched-edit { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.sched-edit:hover, .sched-edit:focus-visible { background: var(--active); }
+.sched-note-form { display: flex; flex-direction: column; gap: 6px; }
+.sched-note-form label { font-size: .75rem; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+.sched-note-form input { font: inherit; padding: 5px 8px; min-width: 0; width: 100%; box-sizing: border-box; }
+.sched-note-form .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.sched-note-form .acts button { font: inherit; padding: 4px 12px; min-height: 32px; cursor: pointer; }
+
+.sched-actions { margin-left: auto; display: inline-flex; gap: 8px; }
+.sched-actions .btn:disabled { opacity: .45; cursor: not-allowed; }
+.sched-table .c-sel { width: 44px; text-align: center; }
+.sched-table th.c-sel { padding-left: 4px; padding-right: 4px; }
+.sched-row-sel { background: var(--active); }
+.sched-memo { margin-top: 6px; padding: 5px 8px; border-left: 3px solid var(--primary); background: rgba(128,128,128,.12); border-radius: 0 6px 6px 0; font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.sched-memo-add { margin-top: 4px; background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: .8rem; cursor: pointer; text-decoration: underline dotted; }
+.sched-memo-add:hover, .sched-memo-add:focus-visible { color: var(--primary); }
+.sched-note-form textarea { font: inherit; padding: 5px 8px; width: 100%; box-sizing: border-box; min-height: 84px; resize: vertical; }
+.sched-note-form .kbd-hint { font-size: .72rem; color: var(--muted); }

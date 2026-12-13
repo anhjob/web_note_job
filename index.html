@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="app-build" content="2026-12-06.bs1">
+  <meta name="app-build" content="2026-12-13.sched3">
   <title>web_note_job</title>
   <link rel="stylesheet" href="style.css">
   <!-- Áp theme đã lưu ngay từ đầu để tránh nháy màu khi tải trang -->
@@ -131,11 +131,14 @@
         <div class="schedule-head">
           <h2>📅 Lịch làm việc</h2>
           <span id="schedCount" class="sched-count"></span>
+          <span class="sched-actions"><button id="schedDelete" class="btn btn-danger" type="button" disabled title="Bỏ các công việc đã chọn khỏi Lịch làm việc (chữ trong ghi chú được giữ lại)">🗑 Xóa đã chọn <span id="schedSelCount"></span></button></span>
         </div>
         <p class="hint">Danh sách tự lập từ các đoạn chữ đã bôi đen rồi bấm <b>🕒 Ngày</b> trong ghi chú. Bấm tiêu đề cột để sắp xếp (bấm lại để đảo chiều); tích ô <b>Đã hoàn thành</b> để đánh dấu xong. Sửa hoặc xóa đoạn chữ trong ghi chú thì bảng này tự cập nhật.</p>
         <div class="sched-scroll">
-          <table class="sched-table">
+          <table id="schedTable" class="sched-table sched-resizable">
+            <colgroup id="schedCols"><col data-col="sel"><col data-col="no"><col data-col="text"><col data-col="date"><col data-col="done"><col data-col="note"><col data-col="ndate"></colgroup>
             <thead><tr id="schedHead">
+              <th class="c-sel"><input type="checkbox" id="schedSelAll" class="sched-cb" aria-label="Chọn tất cả công việc" title="Chọn / bỏ chọn tất cả"></th>
               <th class="c-no" data-sort="no" aria-sort="none"><button type="button" class="sort-btn" data-sort="no" title="Sắp xếp theo thứ tự mặc định (ngày hoàn thành)">No.<span class="sort-ind" aria-hidden="true"></span></button></th>
               <th data-sort="text" aria-sort="none"><button type="button" class="sort-btn" data-sort="text" title="Sắp xếp theo nội dung">Nội dung<span class="sort-ind" aria-hidden="true"></span></button></th>
               <th class="c-date" data-sort="date" aria-sort="none"><button type="button" class="sort-btn" data-sort="date" title="Sắp xếp theo ngày hoàn thành">Ngày hoàn thành<span class="sort-ind" aria-hidden="true"></span></button></th>
@@ -269,7 +272,7 @@
               placeholder="Nhập nội dung bằng thẻ HTML, ví dụ:&#10;&lt;h2&gt;Tiêu đề phần&lt;/h2&gt;&#10;&lt;p&gt;Nội dung…&lt;/p&gt;&#10;&#10;Bôi đen chữ rồi bấm nút trên thanh công cụ để bọc thẻ.&#10;Trên iPad: viết thẳng bằng Apple Pencil vào khung này (Scribble)."></textarea>
           </div>
           <div id="panePreview" class="pane">
-            <div class="pane-title">Xem trước</div>
+            <div class="pane-title pane-title-row">Xem trước <button id="btnSync" class="sync-toggle" type="button" aria-pressed="true" title="Đồng bộ vị trí: con trỏ ở Mã HTML đến đâu thì Xem trước cuộn đến đó, và bấm vào Xem trước thì con trỏ Mã HTML nhảy tới đoạn tương ứng">🔗 Đồng bộ vị trí</button></div>
             <div id="previewScroll" class="preview-scroll">
               <nav id="tocWrap" class="toc" hidden>
                 <div class="toc-title">Mục lục</div>
