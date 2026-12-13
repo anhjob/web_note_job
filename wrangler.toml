@@ -1,5 +1,0 @@
-{
-  "name": "web-note-job",     // PHẢI khớp đúng tên Worker trên dashboard
-  "main": "src/index.js",     // entry point của bạn
-  "compatibility_date": "2026-11-01"
-}
