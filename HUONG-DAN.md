@@ -72,3 +72,8 @@ Chỉ kiểm thử bằng Chromium giả lập; Safari/iPad chưa được thử
 ## Lịch làm việc: cột Ngày ghi chú
 - Hiển thị ngày tạo ghi chú theo đồng hồ hệ thống của máy đang dùng, định dạng dd/mm/yyyy (di chuột vào ô để xem cả giờ). Ngày tạo được ghi một lần khi tạo ghi chú và không đổi khi sửa.
 - Ghi chú cũ thiếu ngày tạo: lấy từ mã ghi chú (mã sinh theo giờ máy lúc tạo); nếu không có thì dùng ngày sửa cuối.
+
+## Lịch làm việc: sửa Ngày ghi chú
+- Bấm ✏ cạnh ngày trong cột "Ngày ghi chú", nhập ngày dạng dd/mm/yyyy (ví dụ 05/03/2026; gõ 5/3/2026 cũng được), Enter hoặc ✔ để lưu, Esc hoặc ✕ để hủy.
+- Ngày không có thật (31/02), sai dạng, trước năm 1990 hoặc ở tương lai sẽ bị từ chối kèm thông báo.
+- Chỉ đổi ngày, giữ nguyên giờ-phút-giây gốc. Ngày tạo là của cả ghi chú nên các công việc cùng ghi chú đều đổi theo.

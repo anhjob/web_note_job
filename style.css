@@ -8,7 +8,7 @@
 
 /* ===== Theme mặc định: Sáng ===== */
 :root {
-  --build: "2026-12-13.sched3";
+  --build: "2026-12-13.sched4";
   color-scheme: light;
 
   /* màu lõi */
@@ -1052,3 +1052,10 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 .sched-memo-add:hover, .sched-memo-add:focus-visible { color: var(--primary); }
 .sched-note-form textarea { font: inherit; padding: 5px 8px; width: 100%; box-sizing: border-box; min-height: 84px; resize: vertical; }
 .sched-note-form .kbd-hint { font-size: .72rem; color: var(--muted); }
+
+.sched-resizable td.c-ndate-cell { overflow: visible; white-space: normal; }
+.c-ndate-cell { display: table-cell; }
+.nd-text { display: inline-block; margin-right: 6px; }
+.sched-edit.nd-edit { position: static; width: 26px; height: 26px; vertical-align: middle; }
+.nd-err { color: var(--danger, #d33232); }
+.c-ndate-cell .sched-note-form input { min-width: 0; }

@@ -10,7 +10,7 @@
   'use strict';
 
   /* Phát hiện các tệp (index.html, style.css, bootstrap-css.js, app.js) không cùng phiên bản. */
-  var APP_BUILD = '2026-12-13.sched3';
+  var APP_BUILD = '2026-12-13.sched4';
   (function checkBuild() {
     try {
       var m = document.querySelector('meta[name="app-build"]');
@@ -2385,6 +2385,62 @@
   }
 
   var schedColsApply = null;   // gán ở module đổi độ rộng cột
+
+  // Ô "Ngày ghi chú": ngày tạo (dd/mm/yyyy) + nút ✏ để sửa ngày này. Giữ nguyên giờ-phút-giây gốc, chỉ đổi ngày.
+  function parseVnDay(s) {
+    var m = /^\s*(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})\s*$/.exec(s);
+    if (!m) return null;
+    var d = +m[1], mo = +m[2], y = +m[3], t = new Date(y, mo - 1, d);
+    if (t.getFullYear() !== y || t.getMonth() !== mo - 1 || t.getDate() !== d || y < 1990) return null;   // loại ngày không có thật (31/02…)
+    return { d: d, mo: mo, y: y };
+  }
+  function fillDateCell(td, it) {
+    td.textContent = '';
+    td.classList.add('c-ndate-cell');
+    var sp = document.createElement('span'); sp.className = 'nd-text';
+    sp.textContent = it.created ? fmtDay(it.created) : '';
+    if (it.created) td.title = 'Tạo lúc ' + z2(new Date(it.created).getHours()) + ':' + z2(new Date(it.created).getMinutes()) + ':' + z2(new Date(it.created).getSeconds()) + ' ' + fmtDay(it.created);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'sched-edit nd-edit'; b.textContent = '✏';
+    b.title = 'Sửa ngày tạo ghi chú'; b.setAttribute('aria-label', 'Sửa ngày ghi chú: ' + it.title);
+    b.addEventListener('click', function () { editDateCell(td, it); });
+    td.appendChild(sp); td.appendChild(b);
+  }
+  function editDateCell(td, it) {
+    var n = notes.find(function (x) { return x.id === it.noteId; });
+    if (!n) return;
+    td.textContent = ''; td.removeAttribute('title');
+    var f = document.createElement('div'); f.className = 'sched-note-form';
+    var l = document.createElement('label'); l.textContent = 'Ngày (dd/mm/yyyy)';
+    var i = document.createElement('input'); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 10; i.placeholder = 'dd/mm/yyyy'; i.value = fmtDay(n.created);
+    l.appendChild(i); f.appendChild(l);
+    var err = document.createElement('div'); err.className = 'kbd-hint nd-err'; err.setAttribute('role', 'alert'); f.appendChild(err);
+    var acts = document.createElement('div'); acts.className = 'acts';
+    var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn primary'; ok.textContent = '✔'; ok.title = 'Lưu ngày';
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'btn'; no.textContent = '✕'; no.title = 'Hủy';
+    acts.appendChild(ok); acts.appendChild(no); f.appendChild(acts); td.appendChild(f);
+    i.focus(); i.select();
+    function cancel() { fillDateCell(td, it); }
+    function save() {
+      var p = parseVnDay(i.value);
+      if (!p) { err.textContent = 'Ngày không hợp lệ. Nhập dạng dd/mm/yyyy, ví dụ 05/03/2026.'; i.focus(); return; }
+      var old = new Date(n.created), t = new Date(p.y, p.mo - 1, p.d, old.getHours(), old.getMinutes(), old.getSeconds(), old.getMilliseconds());
+      if (t.getTime() > Date.now() + 86400000) { err.textContent = 'Ngày tạo không thể ở tương lai.'; i.focus(); return; }
+      if (fmtDay(t.getTime()) === fmtDay(n.created)) { cancel(); return; }
+      var before = n.created;
+      n.created = t.getTime();
+      if (!persist()) { n.created = before; err.textContent = 'Không lưu được (bộ nhớ trình duyệt đầy hoặc bị chặn).'; return; }
+      logEvent('luu', 'Sửa ngày tạo ghi chú "' + titleOf(n) + '": ' + fmtDay(before) + ' → ' + fmtDay(n.created), 'ngay-' + n.id);
+      setStatus('Đã đổi ngày ghi chú "' + titleOf(n) + '" thành ' + fmtDay(n.created));
+      renderSchedule();
+    }
+    ok.addEventListener('click', save); no.addEventListener('click', cancel);
+    i.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); save(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cancel(); }
+    });
+    i.addEventListener('input', function () { err.textContent = ''; });
+  }
+
   function renderSchedule() {
     if (schedColsApply) schedColsApply();
     var items = sortTasks(collectTasks());
@@ -2442,8 +2498,8 @@
       td.className = 'sched-note-cell';
       fillNoteCell(td, it);
       tr.appendChild(td);
-      var tdN = cell('c-ndate', it.created ? fmtDay(it.created) : '');
-      if (it.created) tdN.title = 'Tạo lúc ' + (function (d) { return z2(d.getHours()) + ':' + z2(d.getMinutes()) + ':' + z2(d.getSeconds()); })(new Date(it.created)) + ' ' + fmtDay(it.created);
+      var tdN = cell('c-ndate', '');
+      fillDateCell(tdN, it);
       el.schedBody.appendChild(tr);
     });
     updateSchedSel(items);
