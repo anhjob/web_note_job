@@ -7,5 +7,6 @@ This project is disconnected from your Git account. This may cause deployments t
 
 Không có dòng chữ trên thì đã kết nối.
 
-## 
+## TB2:
 You can now push a commit to your Git repository to start your first build
+Hãy push 1 git lên
